@@ -1,22 +1,150 @@
 ---
 /**
- * Header sticky del sitio. Blur + z-index usan los tokens ya previstos para
- * esto en tokens.css (`--blur-md` "nav sticky", `--z-sticky` "nav").
+ * Header del sitio (Signature V6). Una sola barra de esmalte, igual en todas
+ * las rutas: logotipo, navegación y el acceso a WhatsApp. Sticky; al
+ * desplazarse gana un filete inferior (data-scrolled) para separarse del
+ * contenido sin sombra, y un filete verde marca el avance de lectura.
+ * V6.2: WhatsApp conserva texto y glifo blancos sobre verde accesible.
  */
-import Container from './Container.astro';
 import Navbar from './Navbar.astro';
 import Logo from '../ui/Logo.astro';
+import VisuallyHidden from '../ui/VisuallyHidden.astro';
+import WhatsappIcon from '../ui/WhatsappIcon.astro';
+import { buildWhatsappHref } from '../../lib/utils/contact';
 ---
 
-<header
-  class="border-hairline bg-paper/80 sticky top-0 z-[var(--z-sticky)] border-b backdrop-blur-[var(--blur-md)]"
->
-  <Container>
-    <div class="relative flex items-center justify-between py-4">
-      <a href="/" aria-label="Sertecline — inicio" class="shrink-0">
-        <Logo variant="primary" class="h-8 w-auto" />
-      </a>
+<header class="site-header" data-site-header>
+  <div class="site-header__inner page">
+    <a href="/" aria-label="Sertecline — inicio" class="site-header__brand">
+      <Logo variant="primary" decorative class="site-header__logo" fetchpriority="high" />
+    </a>
+    <div class="site-header__actions">
       <Navbar />
+      <a
+        href={buildWhatsappHref()}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="site-header__cta max-lg:order-first"
+      >
+        <WhatsappIcon class="size-[1.1em]" /><span class="max-[360px]:sr-only">WhatsApp</span
+        ><VisuallyHidden>(abre en una pestaña nueva)</VisuallyHidden>
+      </a>
     </div>
-  </Container>
+  </div>
 </header>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-sticky);
+    border-bottom: 1px solid transparent;
+    background: var(--color-paper-2);
+    transition: border-color var(--duration-base) var(--ease-out);
+  }
+  .site-header[data-scrolled],
+  .site-header:has([aria-expanded='true']) {
+    border-bottom-color: var(--color-hairline);
+  }
+  .site-header::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: -1px;
+    left: 0;
+    height: 2px;
+    background: var(--color-brand);
+    transform: scaleX(var(--page-progress, 0));
+    transform-origin: left;
+    pointer-events: none;
+  }
+  .site-header__inner {
+    position: relative;
+    display: flex;
+    height: var(--header-height);
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(var(--spacing) * 3);
+  }
+  .site-header__brand {
+    display: grid;
+    flex-shrink: 0;
+  }
+  .site-header__logo {
+    width: auto;
+    height: 1.75rem;
+  }
+  .site-header__actions {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--spacing) * 2);
+  }
+  .site-header__cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    gap: 0.55em;
+    padding-inline: 1.15rem;
+    border-radius: var(--radius-full);
+    background: var(--color-brand-action);
+    color: var(--color-paper-2);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    box-shadow: inset 0 0 0 1.5px transparent;
+    transition:
+      background-color var(--duration-base) var(--ease-out),
+      color var(--duration-base) var(--ease-out),
+      box-shadow var(--duration-base) var(--ease-out);
+  }
+  .site-header__cta:hover {
+    background: var(--color-brand-action-hover);
+  }
+  @media (max-width: 25.99rem) {
+    .site-header__logo {
+      height: 1.5rem;
+    }
+    .site-header__cta {
+      padding-inline: 0.9rem;
+    }
+  }
+  @media (width < 360px) {
+    .site-header__cta {
+      width: 2.75rem;
+      padding: 0;
+      font-size: 1.25rem;
+    }
+  }
+  @media (min-width: 48rem) {
+    .site-header__logo {
+      height: 2rem;
+    }
+    .site-header__actions {
+      gap: clamp(1.5rem, 3vw, 3.5rem);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .site-header,
+    .site-header__cta {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  import { onScroll } from '../motion/scrollFrame';
+  const header = document.querySelector<HTMLElement>('[data-site-header]');
+  if (header) {
+    let range = 1;
+    onScroll(
+      () => {
+        header.toggleAttribute('data-scrolled', scrollY > 8);
+        // Avance de lectura (ver .site-header::after).
+        header.style.setProperty('--page-progress', Math.min(1, scrollY / range).toFixed(4));
+      },
+      () => {
+        range = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+      }
+    );
+  }
+</script>

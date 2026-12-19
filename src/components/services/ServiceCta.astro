@@ -1,55 +1,19 @@
 ---
 /**
- * CTA que cierra una ficha de servicio (EPIC 4.0 — Checkpoint 12).
- * Vive fuera del contenedor `.service-content` de ServiceLayout: las reglas
- * `:global(a)` de ese contenedor (color + subrayado, pensadas para enlaces de
- * prosa MDX) pisarían la apariencia de los <ButtonLink> del CTA.
- *
- * No renderiza teléfono ni URLs: delega en <ContactActions>, el mismo par de
- * acciones que usa la sección Contacto de home. `background="paper-2"` no es
- * solo estético — es el fondo que ContactActions asume para su override del
- * botón secundario (ver ese archivo).
- *
- * Sin `id="contacto"`: ese ancla pertenece a la sección de home a la que apunta
- * la navegación (`/#contacto`, src/data/navigation.ts) y duplicarlo aquí
- * generaría dos destinos con el mismo nombre.
- *
- * El h2 usa la escala de los h2 de la ficha (los del MDX y el de "Preguntas
- * frecuentes"), no la de las secciones de home, que es mayor.
- *
- * DOS ACCIONES POR FICHA (EPIC 6 — Checkpoint 6.2). Desde que el hero de
- * ServiceLayout ofrece contacto temprano, esta sección dejó de ser la única
- * salida y pasó a ser la de cierre: mismo par de acciones, pero con rótulo, h2
- * e intro que enmarcan el final del contenido. Esa diferencia de composición
- * —y no un segundo componente— es lo que las distingue.
- *
- * Por lo mismo este componente ya no interpola el mensaje de WhatsApp: lo
- * recibe hecho. Con dos consumidores, construirlo aquí y otra vez en el layout
- * permitiría que el mensaje del hero y el del cierre divergieran al editar uno
- * solo. `whatsappMessageTemplate` sigue viviendo en el mismo archivo de copy
- * que el resto de este bloque; quien lo interpola ahora es ServiceLayout.
- *
- * TERCER CONSUMIDOR (EPIC 8 — Checkpoint 8.4.1): la ficha de un trabajo
- * realizado (src/pages/trabajos/[slug].astro), que hasta ahora terminaba en dos
- * enlaces de texto y ninguna salida de contacto. Se reutiliza tal cual, sin
- * variante ni componente paralelo, porque su copy no afirma nada sobre la
- * superficie que lo monta: invita a describir un equipo y lo que necesita, que
- * es exactamente lo que un lector quiere hacer al terminar de ver un trabajo.
- * El `id="cta-servicio"` se conserva —es un ancla interna para el
- * `aria-labelledby`, única por página, no una afirmación sobre el contenido— y
- * el nombre del componente sigue nombrando su origen, no su único destino.
+ * Cierre de las fichas de servicio y de las páginas de trabajos: el mismo
+ * campo de contacto que home (contact/ContactField), con el copy de
+ * src/data/serviceCta.ts y el enlace de vuelta a los servicios.
  */
-import Section from '../layout/Section.astro';
-import Badge from '../ui/Badge.astro';
-import ContactActions from '../contact/ContactActions.astro';
+import ContactField from '../contact/ContactField.astro';
+import TechIcon from '../ui/TechIcon.astro';
 import { serviceCtaContent } from '../../data/serviceCta';
 
 interface Props {
   /**
-   * Mensaje ya interpolado — ver ServiceLayout.astro, bloque CONTACTO TEMPRANO.
-   * Opcional: sin él, <ContactActions> usa el mensaje genérico de
-   * lib/utils/contact.ts. Una superficie que no puede nombrar un servicio con
-   * certeza omite el prop en vez de inventar un contexto.
+   * Mensaje ya interpolado — ver ServiceLayout.astro. Opcional: sin él,
+   * <ContactActions> usa el mensaje genérico de lib/utils/contact.ts. Una
+   * superficie que no puede nombrar un servicio con certeza omite el prop en
+   * vez de inventar un contexto.
    */
   whatsappMessage?: string;
 }
@@ -57,22 +21,32 @@ interface Props {
 const { whatsappMessage } = Astro.props as Props;
 ---
 
-<Section
-  as="section"
-  background="paper-2"
-  containerSize="narrow"
-  spacing="md"
-  aria-labelledby="cta-servicio"
+<ContactField
+  headingId="cta-servicio"
+  eyebrow={serviceCtaContent.eyebrow}
+  heading={serviceCtaContent.heading}
+  intro={serviceCtaContent.intro}
+  whatsappMessage={whatsappMessage}
 >
-  <div class="flex flex-col gap-8">
-    <div class="max-w-prose">
-      <Badge>{serviceCtaContent.eyebrow}</Badge>
-      <h2 id="cta-servicio" class="text-ink mt-4 text-2xl font-bold tracking-tight md:text-3xl">
-        {serviceCtaContent.heading}
-      </h2>
-      <p class="text-ink-2 mt-4 text-lg">{serviceCtaContent.intro}</p>
-    </div>
+  <a href="/#servicios" class="service-close__back">
+    Nuestros servicios <TechIcon name="flecha" class="size-5" />
+  </a>
+</ContactField>
 
-    <ContactActions whatsappMessage={whatsappMessage} />
-  </div>
-</Section>
+<style>
+  .service-close__back {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 3.5rem;
+    margin-top: clamp(1rem, 0.5rem + 2vw, 3rem);
+    border-top: 1px solid rgb(11 13 12 / 0.35);
+    font-weight: 600;
+  }
+  .service-close__back :global(svg) {
+    transition: translate var(--duration-slow) var(--ease-cinema);
+  }
+  .service-close__back:hover :global(svg) {
+    translate: 0.4rem 0;
+  }
+</style>

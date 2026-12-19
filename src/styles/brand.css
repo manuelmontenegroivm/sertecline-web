@@ -1,113 +1,320 @@
 /* ============================================================================
-   Sertecline · Brand Foundation
+   Sertecline · Brand Foundation (Signature V6 «Línea blanca»)
    Estilos fundacionales que activan el design system (tokens.css) a nivel
    de documento. No redefine valores del sistema — todo se referencia vía
-   var(--token). Lo único que declara por su cuenta son las @font-face de las
-   familias de marca, porque `--font-sans` y `--font-mono` nombran fuentes que
-   sin ellas ningún navegador sabría dónde buscar.
+   var(--token). Declara la @font-face de marca, las utilidades tipográficas,
+   la retícula de página, el lenguaje de mandos (escala de perilla, visor) y
+   las reglas comunes de movimiento.
    Import order (ver global.css): tailwindcss → tokens.css → brand.css.
    ========================================================================== */
 
-/* ── TIPOGRAFÍA DE MARCA · self-hosted (EPIC 8 — Checkpoint 8.3, F-03) ──────
-   Hasta 8.3 las dos familias llegaban desde fonts.googleapis.com con un
-   <link rel="stylesheet"> en <head>: una hoja de estilos de tercero en la ruta
-   crítica de render, dos preconnects y una conexión de cada visitante a Google
-   sólo para ver el sitio. Ahora los archivos viven en public/fonts/ y se sirven
-   desde el mismo origen — sin request externo, sin round-trip de descubrimiento
-   contra otro dominio y sin que un visitante sea observable por un tercero al
-   cargar una página (Privacy First).
-
-   UN ARCHIVO POR FAMILIA. Google servía —y sigue sirviendo— el MISMO woff2
-   para las seis declaraciones de peso de Archivo (400 a 900) y para las cuatro
-   de JetBrains Mono: son fuentes variables, un solo archivo cubre todo el eje
-   `wght`. Por eso aquí hay una @font-face por familia con rango de peso y no
-   cinco archivos estáticos: es exactamente lo que el navegador descargaba
-   antes, sin la hoja de estilos intermedia.
-
-   SUBSET `latin` Y NADA MÁS. Los 73 codepoints distintos que hoy renderizan
-   las nueve rutas del sitio caben todos en el subset `latin` de Google
-   (medido sobre el build; el español —tildes, ñ, ¿, ¡— y los signos
-   tipográficos —«—», «·»— están dentro). Los subsets latin-ext y vietnamese
-   que la hoja de Google declaraba nunca se descargaban, porque `unicode-range`
-   los deja fuera mientras no aparezca un glifo suyo. Se conserva el
-   `unicode-range` por la misma razón: si algún día entra un carácter fuera del
-   rango, ese glifo cae al fallback del sistema en vez de renderizarse mal.
-
-   `font-display: swap` — igual que la hoja de Google (`&display=swap`): el
-   texto es legible desde el primer paint con la fuente de sistema y cambia a
-   Archivo al llegar el archivo. Ninguna palabra queda invisible esperando.
-
-   Licencias: ambas familias son SIL Open Font License 1.1, redistribuibles y
-   auto-hospedables. El texto de cada licencia acompaña a su archivo en
-   public/fonts/ (archivo-OFL.txt, jetbrains-mono-OFL.txt), que es la condición
-   que la OFL pone a la redistribución. Origen: fonts.gstatic.com, la
-   distribución oficial del repositorio google/fonts. */
+/* Archivo variable, self-hosted, subconjunto español: 36 KiB con dos ejes
+   (ancho 100–125, peso 400–900). Es la familia del logotipo: los titulares
+   usan su corte expandido y pesado, la lectura su ancho normal.
+   Licencia OFL 1.1 en public/fonts/archivo-OFL.txt. */
 @font-face {
   font-family: 'Archivo';
   font-style: normal;
   font-weight: 400 900;
-  font-stretch: 100%;
+  font-stretch: 100% 125%;
   font-display: swap;
-  src: url('/fonts/archivo-latin.woff2') format('woff2');
+  src: url('/fonts/archivo-es-wdth-wght.woff2') format('woff2');
   unicode-range:
-    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
-    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    U+0020-007E, U+00A0-00A1, U+00A9-00AB, U+00B0, U+00B7, U+00BA-00BB, U+00BF, U+00C1, U+00C9,
+    U+00CD, U+00D1, U+00D3, U+00D7, U+00DA, U+00DC, U+00E1, U+00E9, U+00ED, U+00F1, U+00F3, U+00FA,
+    U+00FC, U+2013-2014, U+2018-201D, U+2022, U+2026, U+20AC, U+2190-2193, U+2196-2199, U+2212;
 }
 
-/* CP 9.2.1: JetBrains Mono — DORMANT-BUT-INTENTIONAL por decisión CTO.
-   Sin consumidores actuales ni preload: esta @font-face no genera peticiones.
-   Se conservan archivo, licencia y token para un futuro uso técnico aprobado
-   que respete el presupuesto total de fuentes de 60 KiB. */
-@font-face {
-  font-family: 'JetBrains Mono';
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-  src: url('/fonts/jetbrains-mono-latin.woff2') format('woff2');
-  unicode-range:
-    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
-    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+/* ── UTILIDADES TIPOGRÁFICAS DEL SISTEMA ───────────────────────────────────
+   `type-display`: titular. Archivo expandida (125 %) en 800: la voz del
+   logotipo. El tamaño lo pone cada componente con la escala (text-hero,
+   text-title…).
+   `type-label`: rótulo corto en mayúsculas espaciadas, con una marca verde corta.
+   `type-caption`: rótulo sin piloto, dentro de componentes compactos. */
+@utility type-display {
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-extrabold);
+  font-stretch: 125%;
+  letter-spacing: var(--tracking-display);
+  font-kerning: normal;
+  text-wrap: balance;
+}
+
+@utility type-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7em;
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  line-height: 1.3;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  &::before {
+    content: '';
+    flex: none;
+    width: 1.4em;
+    height: 0.2em;
+    background: var(--color-brand);
+  }
+}
+
+@utility type-caption {
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  line-height: 1.3;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+/* ── RETÍCULA DE PÁGINA ────────────────────────────────────────────────────
+   `page`: el ancho útil del sitio (ver --page en tokens.css). */
+@utility page {
+  width: var(--page);
+  margin-inline: auto;
+}
+
+/* ── LENGUAJE DE MANDOS ────────────────────────────────────────────────────
+   `dial`: escala de perilla —un anillo de marcas radiales— alrededor de un
+   elemento circular. Es el motivo que une los controles del sitio (el mando
+   del video, los marcadores del diagnóstico, el botón de WhatsApp). Se dibuja
+   con un gradiente cónico enmascarado: sin imágenes ni marcado extra.
+   `--dial-gap` separa la escala del elemento; `--dial-turn` la gira. */
+@utility dial {
+  position: relative;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * (var(--dial-gap, 0.5rem) + var(--dial-depth, 0.4rem)));
+    border-radius: 50%;
+    background: repeating-conic-gradient(
+      from var(--dial-turn, 0deg),
+      var(--dial-color, currentColor) 0 var(--dial-tick, 0.7deg),
+      transparent var(--dial-tick, 0.7deg) var(--dial-step, 7.5deg)
+    );
+    -webkit-mask: radial-gradient(
+      farthest-side,
+      transparent calc(100% - var(--dial-depth, 0.4rem)),
+      #000 calc(100% - var(--dial-depth, 0.4rem) + 0.5px)
+    );
+    mask: radial-gradient(
+      farthest-side,
+      transparent calc(100% - var(--dial-depth, 0.4rem)),
+      #000 calc(100% - var(--dial-depth, 0.4rem) + 0.5px)
+    );
+    pointer-events: none;
+  }
+}
+
+/* `screw` (V7): la cabeza ranurada de un tornillo de placa. La comparten las
+   placas del sitio —la de marcas atendidas y las de acreditaciones—: es lo
+   que convierte un panel en una PLACA DE CARACTERÍSTICAS, la pieza metálica
+   donde cada equipo lleva su marca y su modelo. CSS puro, decorativo
+   (aria-hidden en el marcado). `--screw-turn` gira la ranura; quien compone
+   la placa puede animarla al «apretarse». `--screw-tone: dark` sobre grafito. */
+@utility screw {
+  position: absolute;
+  width: var(--screw-size, 0.75rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 34% 30%,
+    var(--color-paper-2) 0,
+    var(--color-steel) 46%,
+    var(--color-hairline-strong) 100%
+  );
+  box-shadow:
+    inset 0 0 0 1px rgb(11 13 12 / 0.16),
+    0 1px 0 rgb(255 255 255 / 0.85);
+  pointer-events: none;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 44% 12%;
+    border-radius: 1px;
+    background: rgb(11 13 12 / 0.42);
+    rotate: var(--screw-turn, 30deg);
+  }
+}
+
+@utility screw-dark {
+  background: radial-gradient(
+    circle at 34% 30%,
+    var(--color-ink-2-on-dark) 0,
+    var(--color-stage-3) 58%,
+    var(--color-stage) 100%
+  );
+  box-shadow:
+    inset 0 0 0 1px rgb(243 245 244 / 0.14),
+    0 1px 0 rgb(0 0 0 / 0.5);
+  &::before {
+    background: rgb(11 13 12 / 0.8);
+  }
+}
+
+/* `plate-steel` (V7): la superficie de una placa de características. Acero
+   cepillado —degradé entre acero y esmalte con un rayado horizontal casi
+   imperceptible—, borde biselado con la luz arriba y una sombra larga: la
+   placa está sobre la página, no impresa en ella. La usan el selector de marcas
+   de home y el emblema de las fichas sin fotografía. */
+@utility plate-steel {
+  background:
+    repeating-linear-gradient(180deg, rgb(255 255 255 / 0.22) 0 1px, transparent 1px 3px),
+    linear-gradient(
+      168deg,
+      color-mix(in srgb, var(--color-steel) 45%, var(--color-paper-2)),
+      var(--color-steel) 55%,
+      color-mix(in srgb, var(--color-steel) 88%, var(--color-ink-3))
+    );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    inset 0 0 0 1px rgb(11 13 12 / 0.07),
+    0 2px 4px rgb(11 13 12 / 0.06),
+    0 40px 70px -44px rgb(11 13 12 / 0.45);
+}
+
+/* `sheet`: una sección de color (grafito o verde) entra como una lámina con
+   esquinas de equipo sobre la sección anterior, en vez de cortar en línea
+   recta. Sube lo mismo que mide su radio; la sección anterior solo muestra su
+   fondo en las dos esquinas. */
+@utility sheet {
+  --sheet-r: clamp(1.25rem, 0.75rem + 2vw, 2.75rem);
+  position: relative;
+  margin-top: calc(-1 * var(--sheet-r));
+  border-radius: var(--sheet-r) var(--sheet-r) 0 0;
 }
 
 html {
   color-scheme: light;
 }
 
-/* Scroll suave en navegación por ancla (ej. nav "Servicios" → /#servicios).
-   Gateado por prefers-reduced-motion: no-preference, sin JS. */
+/* Pantallas muy anchas: la raíz crece con el ancho (16 px a 1920, ≈20 px a
+   3440) y con ella toda la retícula en rem. Parte del 100 % del usuario, así
+   que respeta su tamaño de fuente. Los máximos de fotografía y video están
+   en px (tokens.css) y no crecen: nada se estira para llenar. */
+@media (min-width: 120rem) {
+  html {
+    font-size: calc(100% + (100vw - 120rem) * 0.0026);
+  }
+}
+
+/* Scroll suave en navegación por ancla. Gateado por reduced motion, sin JS.
+   La rueda y el táctil siguen siendo el scroll nativo del navegador. */
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
   }
 }
 
+html {
+  scroll-padding-top: calc(var(--header-height) + 1rem);
+}
+
 body {
-  background-color: var(--color-paper);
+  background-color: var(--color-paper-2);
   color: var(--color-ink);
   font-family: var(--font-sans);
-  font-feature-settings: 'ss01' 1;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Selección de texto — legible sobre papel y stage sin depender del color por defecto del navegador. */
 ::selection {
-  background-color: var(--color-brand-on-dark);
-  color: var(--color-ink);
+  background-color: var(--color-brand);
+  color: var(--color-stage);
 }
 
-/* Foco visible — obligatorio en todo elemento interactivo (Accessibility First). */
+/* Foco visible — obligatorio en todo elemento interactivo. */
 :focus-visible {
   outline: var(--border-emphasis) solid var(--color-ring);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
-/* Nuevos tokens de movimiento: ningún estado depende de una animación. */
+/* Superficies oscuras: --color-ring no llega a 3:1 sobre grafito. Toda
+   sección oscura declara data-tone="dark" y su foco pasa al verde claro.
+   Sobre el campo verde (data-tone="brand") el anillo es grafito. */
+[data-tone='dark'] :focus-visible,
+[data-tone='dark']:focus-visible {
+  outline-color: var(--color-ring-on-dark);
+}
+
+[data-tone='brand'] :focus-visible,
+[data-tone='brand']:focus-visible {
+  outline-color: var(--color-stage);
+}
+
+/* ── REVELADOS ─────────────────────────────────────────────────────────────
+   HTML primero: todo es visible sin JavaScript. Solo cuando el runtime de
+   movimiento ya cargó (html[data-reveal-ready], ver MotionRuntime.astro) los
+   elementos [data-reveal] esperan fuera de pantalla su entrada. Dos gestos,
+   no un fade repetido:
+   - `visor`: la fotografía se descubre de arriba hacia abajo, como una
+     persiana. (El runtime observa el CONTENEDOR del visor, no el visor: un
+     elemento recortado por completo no se detecta bien al saltar a él.)
+   - `rise`: bloques de texto que suben un paso corto.
+   Con reduced motion el atributo raíz no existe y nada se oculta. */
+html[data-reveal-ready] [data-reveal='visor'] {
+  clip-path: inset(0 0 100% 0 round var(--radius-photo));
+  transition: clip-path var(--duration-reveal) var(--ease-cinema);
+  transition-delay: calc(var(--reveal-order, 0) * 90ms);
+}
+
+html[data-reveal-ready] [data-reveal='visor'].is-in {
+  clip-path: inset(0 0 0 0 round var(--radius-photo));
+}
+
+html[data-reveal-ready] [data-reveal='rise'] {
+  opacity: 0;
+  translate: 0 1.5rem;
+  transition:
+    opacity 700ms var(--ease-out),
+    translate 900ms var(--ease-cinema);
+  transition-delay: calc(var(--reveal-order, 0) * 90ms);
+}
+
+html[data-reveal-ready] [data-reveal='rise'].is-in {
+  opacity: 1;
+  translate: none;
+}
+
+/* V7 · `title`: el titular de sección se descubre como los visores de las
+   fotografías —de arriba hacia abajo, línea por línea— mientras sube medio
+   paso. Mismo gesto para imagen y palabra. El runtime observa su contenedor
+   (un titular recortado no se detecta bien al saltar a él). Al terminar, el
+   recorte se amplía más allá de la caja para no cortar tildes ni descendentes. */
+html[data-reveal-ready] [data-reveal='title'] {
+  clip-path: inset(0 0 100% 0);
+  translate: 0 0.35em;
+  transition:
+    clip-path 1100ms var(--ease-cinema),
+    translate 1100ms var(--ease-cinema);
+  transition-delay: calc(var(--reveal-order, 0) * 90ms);
+}
+
+html[data-reveal-ready] [data-reveal='title'].is-in {
+  clip-path: inset(-0.4em -0.2em -0.4em -0.2em);
+  translate: none;
+}
+
+/* Con foco de teclado (propio o de un descendiente) nada queda oculto. */
+html[data-reveal-ready] [data-reveal]:is(:focus-visible, :focus-within) {
+  opacity: 1;
+  translate: none;
+  clip-path: none;
+  transition: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --duration-micro: 0ms;
     --duration-editorial: 0ms;
     --duration-signature: 0ms;
+    --duration-scene: 0ms;
+    --duration-reveal: 0ms;
+  }
+  [data-depth] {
+    --depth: 0 !important;
   }
 }

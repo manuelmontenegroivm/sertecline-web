@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-19T17:38:33.957Z",
+  "title": "Design System: SERTECLINE",
+  "extensions": {
+    "typographyMeta": {
+      "display": {
+        "displayName": "Archivo 125%",
+        "purpose": "Titulares"
+      }
+    },
+    "motion": [
+      {
+        "name": "ease-cinema",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Descubrimiento de fotografías"
+      }
+    ]
+  },
+  "components": [],
+  "narrative": {
+    "northStar": "El esmalte blanco, el acero y el grafito de los equipos organizan la página."
+  }
+}

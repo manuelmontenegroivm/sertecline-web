@@ -1,3 +1,6 @@
+import { brands } from './brands';
+const brandNames = new Intl.ListFormat('es-CL').format(brands.map((brand) => brand.name));
+
 export interface Faq {
   id: string;
   question: string;
@@ -40,18 +43,14 @@ export const faqs: Faq[] = [
   },
   {
     id: 'que-marcas-atienden',
-    // Sin nombrar marcas: que src/data/brands.ts las tenga verificadas no
-    // convierte esta respuesta en un listado. Tampoco declara servicio oficial,
-    // autorización del fabricante ni cobertura de cualquier modelo.
     question: '¿Qué marcas atienden?',
-    answer:
-      'Atendemos equipos de distintas marcas. La atención depende de la marca, el modelo y el trabajo que necesite el equipo. Escríbenos con esos datos y revisamos tu caso.',
+    answer: `Atendemos equipos de ${brandNames}. Para confirmar la atención, indícanos el modelo y qué necesitas.`,
   },
   {
     id: 'trabajan-en-mi-comuna',
     question: '¿Trabajan en mi comuna?',
     answer:
-      'Prestamos servicio en distintas comunas de Santiago. Si no ves tu comuna en la sección de cobertura, escríbenos y revisamos la disponibilidad.',
+      'Prestamos servicio en Santiago y otras comunas de la Región Metropolitana, entre ellas Peñaflor, Talagante y Calera de Tango. Si no ves tu comuna en la sección de cobertura, escríbenos y revisamos la disponibilidad.',
   },
   {
     id: 'como-solicitar-visita',

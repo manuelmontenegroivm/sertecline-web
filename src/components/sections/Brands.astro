@@ -1,0 +1,349 @@
+---
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import ButtonLink from '../ui/ButtonLink.astro';
+import VisuallyHidden from '../ui/VisuallyHidden.astro';
+import WhatsappIcon from '../ui/WhatsappIcon.astro';
+import { brands } from '../../data/brands';
+import { brandsSectionContent as content } from '../../data/brandsSection';
+import { buildWhatsappHref } from '../../lib/utils/contact';
+
+const logos = import.meta.glob<{ default: ImageMetadata }>('../../assets/images/brands/*.webp', {
+  eager: true,
+});
+if (
+  Object.keys(logos).length !== brands.length ||
+  new Set(brands.map(({ id }) => id)).size !== brands.length
+) {
+  throw new Error('Cada marca debe tener un ID único y un solo logotipo en assets/images/brands');
+}
+const options = brands.map(({ id, name }) => {
+  const logo = logos[`../../assets/images/brands/${id}.webp`]?.default;
+  if (!logo) throw new Error(`Falta el logotipo de ${name}`);
+  return { id, name, logo, href: buildWhatsappHref(content.messageFor(name)) };
+});
+const generic = buildWhatsappHref(content.message);
+---
+
+<section id="marcas" class="brands page" aria-labelledby="brands-title">
+  <header>
+    <h2 id="brands-title" class="type-display text-title">{content.heading}</h2>
+    <p class="text-lead text-ink-2">{content.intro}</p>
+    <p class="instruction" hidden>{content.instruction}</p>
+  </header>
+  <fieldset>
+    <legend class="sr-only">Marca de tu equipo</legend>
+    <div class="marks">
+      {
+        options.map(({ id, name, logo, href }) => (
+          <label class="mark" data-brand={id}>
+            <input hidden type="radio" name="marca" value={name} data-link={href} />
+            <Image
+              src={logo}
+              alt={name}
+              widths={[160, Math.min(logo.width, 320)]}
+              sizes="(min-width: 64rem) 10rem, (min-width: 40rem) 20vw, 26vw"
+              format="webp"
+              quality={92}
+              loading="lazy"
+              fetchpriority="low"
+            />
+          </label>
+        ))
+      }
+    </div>
+    <label class="other" hidden>
+      <input type="radio" name="marca" value="" data-link={generic} /> Otra marca
+    </label>
+  </fieldset>
+  <div class="console plate-steel">
+    <div class="selection" hidden>
+      <button
+        type="button"
+        aria-label="Siguiente marca"
+        title="Siguiente marca"
+        class="knob"
+        style={`--step:${360 / (options.length + 1)}deg`}
+      >
+        <span></span>
+      </button>
+      <div>
+        <span class="type-caption">Marca</span>
+        <output class="type-display" aria-live="polite">Por indicar</output>
+      </div>
+    </div>
+    <p>{content.prompt}</p>
+    <ButtonLink href={generic} target="_blank" rel="noopener noreferrer" variant="signal" size="lg">
+      <WhatsappIcon class="size-[1.15em] shrink-0" />{content.cta}<VisuallyHidden>
+        (abre en una pestaña nueva)</VisuallyHidden
+      >
+    </ButtonLink>
+  </div>
+  <p class="disclaimer text-ink-2">{content.disclaimer}</p>
+</section>
+
+<script>
+  const panel = document.querySelector<HTMLElement>('#marcas');
+  if (panel) {
+    const options = [...panel.querySelectorAll<HTMLInputElement>('input[name=marca]')];
+    const link = panel.querySelector('a')!;
+    const knob = panel.querySelector('button')!;
+    const label = panel.querySelector('output')!;
+    const fallback = label.textContent;
+    function sync() {
+      const selected = options.findIndex((option) => option.checked);
+      const index = selected < 0 ? options.length - 1 : selected;
+      label.textContent = selected < 0 ? fallback : options[index].value || 'Otra marca';
+      link.href = options[index].dataset.link!;
+      knob.style.setProperty(
+        '--angle',
+        `${(((index + 1) % options.length) * 360) / options.length}deg`
+      );
+    }
+    knob.addEventListener('click', () => {
+      options[(options.findIndex((option) => option.checked) + 1) % options.length].checked = true;
+      sync();
+    });
+    panel.addEventListener('change', sync);
+    window.addEventListener('pageshow', sync);
+    sync();
+    panel
+      .querySelectorAll<HTMLElement>('.mark input, .instruction, .selection, .other')
+      .forEach((item) => (item.hidden = false));
+    panel.dataset.ready = '';
+  }
+</script>
+
+<style>
+  .brands {
+    display: grid;
+    padding-block: clamp(4rem, 7vw, 7rem);
+    align-items: center;
+    gap: clamp(1.5rem, 3vw, 4rem) var(--composition-gap);
+  }
+  header {
+    max-width: 42rem;
+  }
+  header p {
+    max-width: 34rem;
+  }
+  h2 {
+    max-width: 12ch;
+  }
+  header p {
+    margin-top: 1.35rem;
+    text-wrap: pretty;
+  }
+  .instruction {
+    color: var(--color-brand-ink);
+    font-weight: 600;
+  }
+  fieldset {
+    min-width: 0;
+  }
+  .marks {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.4rem;
+  }
+  .mark {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: clamp(4rem, 14vw, 7.75rem);
+    border-bottom: 1px solid var(--color-hairline);
+    container-type: inline-size;
+  }
+  [data-ready] label {
+    cursor: pointer;
+  }
+  .mark input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .mark img {
+    width: min(81cqi, 10.5rem);
+    height: auto;
+    pointer-events: none;
+  }
+  [data-brand='lg'] img {
+    width: min(53cqi, 6.5rem);
+  }
+  [data-brand='teka'] img {
+    width: min(50cqi, 6.25rem);
+  }
+  [data-brand='mabe'] img {
+    width: min(71cqi, 8rem);
+  }
+  [data-brand='midea'] img {
+    width: min(74cqi, 8.5rem);
+  }
+  [data-brand='samsung'] img {
+    width: min(77cqi, 9rem);
+  }
+  .mark:has(:focus-visible) {
+    outline: 3px solid var(--color-ring);
+    outline-offset: 1px;
+  }
+  .mark:has(:checked) {
+    border-color: var(--color-brand-ink);
+    box-shadow: inset 0 -3px var(--color-brand-ink);
+  }
+  .mark:has(:checked)::after {
+    content: '✓';
+    position: absolute;
+    top: 0;
+    right: 0;
+    color: var(--color-brand-ink);
+    font-weight: 700;
+    line-height: 1;
+    pointer-events: none;
+  }
+  .other:not([hidden]) {
+    display: flex;
+    gap: 0.6rem;
+    justify-self: start;
+    align-items: center;
+    min-height: 2.75rem;
+    margin-top: 0.25rem;
+    font-weight: 600;
+  }
+  .other input {
+    width: 1.15rem;
+    height: 1.15rem;
+    accent-color: var(--color-brand-ink);
+  }
+  .console {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: clamp(1.15rem, 3vw, 3rem);
+    border-radius: var(--radius-panel);
+  }
+  .console p {
+    flex: 1 1 16rem;
+    max-width: 36ch;
+    text-wrap: pretty;
+    font-weight: 500;
+  }
+  .selection:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    min-width: min(100%, 14rem);
+  }
+  output {
+    display: block;
+    font-size: clamp(1.35rem, 2vw, 2rem);
+    line-height: 1.2;
+  }
+  .knob {
+    position: relative;
+    flex: none;
+    width: clamp(3.4rem, 5vw, 5rem);
+    aspect-ratio: 1;
+    margin: 0.7rem;
+    border-radius: 50%;
+    background: linear-gradient(
+      144deg,
+      white 25%,
+      var(--color-steel) 75%,
+      var(--color-hairline-strong)
+    );
+    box-shadow:
+      0 1px 0 2px #fff,
+      0 3px 0 2px var(--color-ink-3),
+      0 8px 10px #10131140;
+    cursor: pointer;
+  }
+  .knob::before {
+    content: '';
+    position: absolute;
+    inset: -0.8rem;
+    border-radius: 50%;
+    background: repeating-conic-gradient(
+      from -1deg,
+      var(--color-ink-2) 0 2deg,
+      transparent 2deg var(--step)
+    );
+    mask: radial-gradient(closest-side, transparent 83%, black 85%);
+  }
+  .knob span {
+    position: absolute;
+    inset: 0;
+    rotate: var(--angle, 0deg);
+  }
+  .knob span::before {
+    content: '';
+    display: block;
+    margin: 4% auto;
+    width: 7%;
+    height: 34%;
+    background: var(--color-brand-ink);
+    border-radius: 1rem;
+  }
+  .knob:active {
+    translate: 0 2px;
+  }
+  .disclaimer {
+    font-size: var(--text-sm);
+    line-height: 1.55;
+    text-wrap: pretty;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .knob span {
+      transition: rotate 420ms var(--ease-cinema);
+    }
+    .mark img {
+      transition: scale 240ms var(--ease-out);
+    }
+    @media (hover: hover) {
+      [data-ready] .mark:hover img {
+        scale: 1.06;
+      }
+    }
+  }
+  @media (max-width: 39.99rem) {
+    .console {
+      gap: 1rem;
+    }
+    output {
+      font-size: clamp(1rem, 5vw, 1.35rem);
+    }
+    .console :global(a) {
+      width: 100%;
+      padding-inline: 0.75rem;
+      font-size: var(--text-base);
+    }
+  }
+  @media (min-width: 64rem) {
+    h2 {
+      font-size: min(var(--text-title), 5vw);
+    }
+    .brands {
+      grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    }
+    .console,
+    .disclaimer {
+      grid-column: 1/-1;
+    }
+    .disclaimer {
+      margin-top: -1.2rem;
+    }
+    .mark {
+      min-height: clamp(6rem, 8vw, 9rem);
+    }
+    .selection:not([hidden]) {
+      min-width: 19rem;
+    }
+    .console p {
+      font-size: var(--text-lg);
+    }
+  }
+</style>

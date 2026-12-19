@@ -1,11 +1,14 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Hero from '../components/sections/Hero.astro';
-import FeaturedWork from '../components/sections/FeaturedWork.astro';
 import Services from '../components/sections/Services.astro';
+import Brands from '../components/sections/Brands.astro';
+import Diagnosis from '../components/sections/Diagnosis.astro';
+import Archive from '../components/sections/Archive.astro';
+import FeaturedWork from '../components/sections/FeaturedWork.astro';
+import Accreditations from '../components/sections/Accreditations.astro';
 import Coverage from '../components/sections/Coverage.astro';
 import FAQ from '../components/sections/FAQ.astro';
-import Accreditations from '../components/sections/Accreditations.astro';
 import Contact from '../components/sections/Contact.astro';
 import { buildOrganizationStructuredData } from '../lib/seo/organization';
 
@@ -21,10 +24,13 @@ const organizationStructuredData = buildOrganizationStructuredData();
   <!-- is:inline explícito: JSON-LD es datos, no un script a procesar/bundlear. -->
   <script type="application/ld+json" slot="head" is:inline set:html={organizationStructuredData} />
   <Hero />
-  <FeaturedWork />
   <Services />
+  <Brands />
+  <Diagnosis />
+  <Archive />
+  <FeaturedWork />
+  <Accreditations />
   <Coverage />
   <FAQ />
-  <Accreditations />
   <Contact />
 </BaseLayout>

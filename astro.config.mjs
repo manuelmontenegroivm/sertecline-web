@@ -1,4 +1,5 @@
 // @ts-check
+import { realpathSync } from 'node:fs';
 import { defineConfig } from 'astro/config';
 
 import react from '@astrojs/react';
@@ -11,6 +12,8 @@ import tailwindcss from '@tailwindcss/vite';
 
 // https://astro.build/config
 export default defineConfig({
+  // Vite en Windows puede omitir todo el CSS si la unidad de cwd está en minúscula.
+  root: realpathSync.native(new URL('.', import.meta.url)),
   site: 'https://www.sertecline.cl',
   integrations: [
     react(),

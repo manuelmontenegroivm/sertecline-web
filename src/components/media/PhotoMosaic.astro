@@ -1,0 +1,92 @@
+---
+/**
+ * Galería justificada (V6): filas de igual alto donde cada fotografía ocupa
+ * un ancho proporcional a su formato real, así horizontales y verticales
+ * conviven sin recortes ni deformaciones y con jerarquía entre piezas.
+ * Documental, nunca la secuencia de un mismo trabajo: conserva el orden de
+ * entrada. Cinco imágenes cierran como 2 + 3; siete como 3 + 4; nueve como
+ * 4 + 5.
+ *
+ * Teléfono y tablet: tira horizontal con scroll nativo y ajuste suave
+ * (scroll-snap), enfocable con teclado. Escritorio: las filas completas.
+ */
+import EditorialPhoto from './EditorialPhoto.astro';
+import { PHOTOS, type PhotoKey } from './photoCatalog';
+interface Props {
+  photos: readonly PhotoKey[];
+  tone?: 'light' | 'dark';
+  label?: string;
+}
+const { photos, tone = 'light', label = 'Archivo fotográfico' } = Astro.props;
+// Hasta cuatro piezas, una fila; desde cinco, dos filas (2+3, 3+4, 4+5).
+const split = photos.length <= 4 ? photos.length : Math.floor(photos.length / 2);
+const rows = [photos.slice(0, split), photos.slice(split)].filter((row) => row.length);
+const ratio = (key: PhotoKey) => PHOTOS[key].src.width / PHOTOS[key].src.height;
+---
+
+<div class:list={['mosaic', `mosaic--${tone}`]} role="group" aria-label={label} tabindex="0">
+  {
+    rows.map((row) => {
+      const total = row.reduce((sum, key) => sum + ratio(key), 0);
+      return (
+        <div
+          class="mosaic__row"
+          style={`--columns:${row.map((key) => `${ratio(key)}fr`).join(' ')};--total:${total}`}
+        >
+          {row.map((key) => (
+            <div class="mosaic__item" style={`--ratio:${ratio(key)}`}>
+              <EditorialPhoto
+                photo={PHOTOS[key]}
+                sizes={`(min-width: 64rem) ${Math.ceil((ratio(key) / total) * 96)}vw, 78vw`}
+                tone={tone}
+              />
+            </div>
+          ))}
+        </div>
+      );
+    })
+  }
+</div>
+
+<style>
+  .mosaic {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scroll-padding: var(--gutter);
+    margin-inline: calc(-1 * var(--gutter));
+    padding: 0 var(--gutter) 1rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-brand) var(--color-hairline);
+  }
+  .mosaic__row {
+    display: contents;
+  }
+  /* En la tira, todas las piezas comparten alto; el ancho sale del formato. */
+  .mosaic__item {
+    --strip: min(62svh, 26rem);
+    flex: 0 0 min(calc(var(--strip) * var(--ratio)), 84vw);
+    min-width: 0;
+    scroll-snap-align: start;
+  }
+  @media (min-width: 64rem) {
+    .mosaic {
+      display: grid;
+      gap: clamp(2rem, 1rem + 2.5vw, 4rem);
+      overflow: visible;
+      margin: 0;
+      padding: 0;
+    }
+    .mosaic__row {
+      display: grid;
+      /* Tope de alto de fila: una fila de pocas piezas verticales no crece
+         más que la pantalla (el ancho de la fila = alto × suma de formatos). */
+      width: min(100%, calc(var(--total) * min(78svh, 46rem)));
+      grid-template-columns: var(--columns);
+      align-items: start;
+      gap: clamp(0.75rem, 0.4rem + 1vw, 1.5rem);
+    }
+  }
+</style>

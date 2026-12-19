@@ -1,122 +1,122 @@
 ---
-/**
- * Presenta un caso ya resuelto dentro de una ficha de servicio (EPIC 4.0 —
- * Checkpoint 13). Hermano de la sección FeaturedWork.astro, no una variante
- * suya: aquella compone para home (grid de dos columnas dentro de
- * <Container size="content">, con la fotografía acotada a la columna derecha).
- * Aquí dos columnas quedarían estrechas dentro de <Container size="narrow">,
- * así que esta composición es de una sola columna.
- * Lo que sí se comparte es el activo reutilizable de verdad: el wrapper
- * BeforeAfterComparator (getImage en build + la island existente, hidratada con
- * client:visible). Este componente no introduce ninguna island nueva.
- *
- * No decide qué caso mostrar ni consulta astro:content: recibe la entrada ya
- * seleccionada por la ruta (ver src/lib/content/cases.ts#getRelatedCases).
- *
- * ENLACE A LA FICHA DEL TRABAJO (EPIC 7 — Checkpoint 7.3). Desde que cada caso
- * publicado tiene URL propia, este bloque deja de ser un final de camino: la
- * evidencia se sigue mostrando aquí completa y el enlace lleva al registro del
- * trabajo, donde viven la fecha, la comuna y los hechos técnicos cuando existen.
- * Es la arista Service → Case del grafo interno; la inversa la publica la propia
- * ficha del trabajo.
- *
- * No conoce la forma de la evidencia: delega en CaseEvidence, que decide entre
- * comparador interactivo y fotografía estática según exista o no
- * `evidence.before` (EPIC 7 — Checkpoint 7.2). Antes leía `pairs[0]`
- * directamente, apoyado en el `.min(1)` del schema; ese supuesto ya no existe
- * porque un caso puede tener solo la fotografía del resultado.
- *
- * PROPORCIÓN (EPIC 6 — Checkpoint 6.4). El comparador ya no recibe
- * `aspectRatio="fourThree"`: usa la proporción real de la fotografía
- * (`natural`, el valor por defecto del wrapper). Las dos imágenes del único
- * caso publicado son de 720x1280 —9:16, tomadas en vertical—. Forzar ese
- * original a un contenedor 4:3 con `object-fit: cover` dejaba visible el 42,2%
- * del alto y recortaba el 57,8% restante (28,9% arriba y 28,9% abajo) en TODOS
- * los anchos, porque el recorte no depende del viewport sino de la razón entre
- * las dos proporciones. Era el recorte más agresivo posible sobre la única
- * evidencia real que el sitio publica: se perdía más de la mitad de la
- * fotografía que esta sección existe para mostrar. Home ya había llegado a la
- * misma conclusión sobre las mismas dos imágenes en CP 5.3 (ver
- * FeaturedWork.astro, bloque PROPORCIÓN), donde el 1:1 costaba un 43,75%.
- *
- * El tope de ancho es lo que mantiene esa verticalidad dentro de un alto
- * razonable, y es el mismo recurso —no un componente copiado— con que
- * FeaturedWork acota su figura: `max-w-[24rem]` es un límite de ancho, no un
- * recorte, así que ninguna decisión de layout cuesta evidencia. Sin él, una
- * proporción 9:16 crece con el contenedor: dentro de <Container size="narrow">
- * la fotografía mediría 672x1195px a partir de 768px de ventana, más de un
- * viewport de alto. Con el tope se queda en 384x683 desde los ~384px de
- * contenedor hacia arriba; por debajo (móvil real) no llega a aplicarse y la
- * fotografía ocupa el ancho completo, como en home.
- *
- * No se adopta la grilla de dos columnas de FeaturedWork: allí el texto convive
- * con la figura dentro de <Container size="content"> (1200px). Aquí el
- * contenedor es `narrow` (720px), y descontar la columna de la imagen dejaría
- * el h3 —`text-xl`, 25px— en ~248px. La composición de una sola columna que
- * este componente ya tenía sigue siendo la correcta; lo que cambia es la
- * proporción de la fotografía, no la composición.
- */
+/** V6: el caso publicado dentro de una ficha de servicio — su comparador y sus datos, sin cambios de contenido. */
 import type { CollectionEntry } from 'astro:content';
 import CaseEvidence from './CaseEvidence.astro';
-import TextLink from '../ui/TextLink.astro';
+import TechIcon from '../ui/TechIcon.astro';
 import { buildCasePath } from '../../lib/content/cases';
 import { getPlaceById } from '../../data/places';
 
 interface Props {
   case: CollectionEntry<'cases'>;
+  /** Superficie: `dark` en la banda de grafito de las fichas. */
+  tone?: 'light' | 'dark';
 }
 
-const { case: caseEntry } = Astro.props as Props;
+const { case: caseEntry, tone = 'light' } = Astro.props as Props;
+const isDark = tone === 'dark';
 const { title, shortDescription, area: areaId, evidence } = caseEntry.data;
 
 // `area` es opcional en el schema. Si el caso no la declara no se muestra
 // ubicación: no se infiere ni se rellena con una comuna genérica. Se resuelve
 // contra el vocabulario geográfico (src/data/places.ts) y no contra el catálogo
 // de cobertura: dónde ocurrió el trabajo es un hecho del caso, no una
-// afirmación de dónde atiende el negocio. Un ID inexistente ya no llega hasta
-// aquí — el enum del schema falla el build (ver src/content.config.ts#area).
+// afirmación de dónde atiende el negocio.
 const area = areaId ? getPlaceById(areaId) : undefined;
 ---
 
-<article class="flex flex-col gap-6">
-  <div class="flex flex-col gap-3">
-    <h3 class="text-ink text-xl font-semibold tracking-tight">{title}</h3>
-
-    <p class="text-ink-2 max-w-prose">{shortDescription}</p>
-
+<article class:list={['service-case', isDark && 'service-case--dark']}>
+  <div class="service-case__copy">
+    <p class="type-caption service-case__kicker">Caso publicado</p>
+    <h3 class="type-display service-case__title">{title}</h3>
+    <p class="service-case__text text-lead">{shortDescription}</p>
     {
-      /* `ink-2` (6.87:1 sobre papel, AA) y no `ink-3` (3.31:1): dónde se hizo el
-        trabajo es un hecho del caso, no un adorno, y el tono que el sistema
-        reserva para elementos decorativos no alcanza el contraste mínimo para
-        texto. Corregido en EPIC 7 — Checkpoint 7.3 tras medirlo con un fixture:
-        el único caso publicado no declara `area`, así que la línea no llegaba a
-        renderizarse y la falla estaba oculta. El contrato de captura exige
-        comuna para todo trabajo nuevo, de modo que el primer caso con ubicación
-        la habría hecho visible en producción. */
       area && (
-        <p class="text-ink-2 text-sm">
+        <p class="service-case__text mt-4 text-sm">
           Trabajo realizado en {area.name}, {area.region}.
         </p>
       )
     }
+    <a href={buildCasePath(caseEntry.id)} class="service-case__go">
+      <span>Ver el trabajo: {title}</span>
+      <span class="service-case__knob" aria-hidden="true">
+        <TechIcon name="flecha" class="size-5" />
+      </span>
+    </a>
   </div>
-
-  <div class="w-full max-w-[24rem]">
-    <CaseEvidence evidence={evidence} title={title} />
+  <div class="service-case__evidence">
+    <CaseEvidence
+      evidence={evidence}
+      title={title}
+      tone={tone}
+      size="evidence"
+      presentation="editorial"
+    />
   </div>
-
-  {
-    /* Salida a la ficha del trabajo (EPIC 7 — Checkpoint 7.3). El rótulo nombra
-      el trabajo y no repite "ver más": el h3 de arriba no es enlace —la ficha
-      de servicio ya tiene su propia jerarquía de encabezados— así que este es
-      el único destino del bloque, y su texto debe decir a dónde lleva incluso
-      leído fuera de contexto por un lector de pantalla. La ruta la construye
-      buildCasePath() desde el ID de la entrada, el mismo que genera la página,
-      de modo que no puede apuntar a una URL inexistente. */
-  }
-  <p>
-    <TextLink href={buildCasePath(caseEntry.id)} class="py-1.5">
-      Ver el trabajo: {title}
-    </TextLink>
-  </p>
 </article>
+
+<style>
+  .service-case {
+    --sc-muted: var(--color-ink-2);
+    --sc-accent: var(--color-brand-ink);
+    display: grid;
+    gap: 2.5rem var(--composition-gap);
+  }
+  .service-case--dark {
+    --sc-muted: var(--color-ink-2-on-dark);
+    --sc-accent: var(--color-brand-on-dark);
+  }
+  .service-case__kicker {
+    color: var(--sc-accent);
+  }
+  .service-case__title {
+    max-width: 14ch;
+    margin-top: 0.9rem;
+    font-size: var(--text-editorial);
+    line-height: var(--text-editorial--line-height);
+  }
+  .service-case__text {
+    max-width: 34rem;
+    margin-top: 1.25rem;
+    color: var(--sc-muted);
+  }
+  .service-case__go {
+    display: inline-flex;
+    align-items: center;
+    gap: 1.25rem;
+    min-height: 3.5rem;
+    margin-top: 2rem;
+    font-size: var(--text-lg);
+    font-weight: 600;
+  }
+  .service-case__knob {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex: none;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--color-brand-action);
+    color: var(--color-paper-2);
+    transition: rotate var(--duration-slower) var(--ease-cinema);
+  }
+  .service-case__go:hover .service-case__knob,
+  .service-case__go:focus-visible .service-case__knob {
+    rotate: -45deg;
+  }
+  .service-case__evidence {
+    width: 100%;
+    max-width: var(--media-evidence);
+    justify-self: center;
+  }
+  @media (min-width: 64rem) {
+    .service-case {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: center;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .service-case__knob {
+      transition: none;
+    }
+  }
+</style>

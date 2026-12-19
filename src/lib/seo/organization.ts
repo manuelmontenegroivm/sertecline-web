@@ -19,6 +19,7 @@
  * contactInfo.legalName, que este módulo ya omitía— se eliminaron en EPIC 8 —
  * Checkpoint 8.2, así que hoy no hay siquiera de dónde tomarla por descuido.
  */
+import { serviceAreas } from '../../data/areas';
 import { siteConfig } from '../../config/site';
 import { contactInfo } from '../../data/contact';
 import { buildOrganizationSchema, serializeJsonLdGraph, type OrganizationRef } from './schema';
@@ -56,15 +57,8 @@ export const SERTECLINE_ORGANIZATION: OrganizationRef = {
 export const SERTECLINE_LOCATION = 'Santiago';
 
 /**
- * `areaServed` de la organización y de cada servicio — un solo valor, así que
- * el grafo no puede declarar dos coberturas distintas.
- *
- * Texto y no un Place estructurado: no hay dirección ni coordenadas. Tampoco
- * las 41 entidades de src/data/areas.ts, que ese archivo reserva a propósito
- * para un futuro LocalBusiness: home muestra una selección de 14 comunas, y
- * declarar 41 publicaría una cobertura sin contraparte visible. El detalle por
- * comuna corresponde a las páginas GEO, donde cada una tendrá la suya.
- * Región y país sí son verificables y desambiguan "Santiago".
+ * Las fichas indican Santiago y remiten al mapa. La organización publica
+ * el detalle del listado completo, sin las prioridades comerciales.
  */
 export const SERTECLINE_AREA_SERVED = `${SERTECLINE_LOCATION}, Región Metropolitana, Chile`;
 
@@ -100,7 +94,7 @@ export function buildOrganizationStructuredData(): string {
       url: SERTECLINE_ORGANIZATION.url,
       description: siteConfig.description,
       telephone: contactInfo.phone,
-      areaServed: SERTECLINE_AREA_SERVED,
+      areaServed: serviceAreas.map(({ name, region }) => [name, region, 'Chile'].join(', ')),
       logo: new URL(siteConfig.logo.default, siteConfig.url).toString(),
     }),
   ]);

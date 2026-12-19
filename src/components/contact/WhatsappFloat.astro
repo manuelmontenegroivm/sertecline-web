@@ -1,0 +1,68 @@
+---
+/** Acceso adicional solo cuando cabe fuera de la columna de lectura. */
+import WhatsappIcon from '../ui/WhatsappIcon.astro';
+import { buildWhatsappHref } from '../../lib/utils/contact';
+---
+
+<a
+  href={buildWhatsappHref()}
+  target="_blank"
+  rel="noopener noreferrer"
+  class="wa-float"
+  aria-label="Escribir por WhatsApp (abre en una pestaña nueva)"
+  data-wa-float
+>
+  <WhatsappIcon class="wa-float__icon" />
+</a>
+
+<style>
+  .wa-float {
+    position: fixed;
+    z-index: var(--z-contact);
+    right: calc(var(--contact-offset) + var(--contact-safe-inline) + var(--spacing) * 2);
+    bottom: calc(var(--contact-offset) + var(--contact-safe-bottom) + var(--spacing) * 2);
+    display: grid;
+    width: var(--contact-target);
+    height: var(--contact-target);
+    place-items: center;
+    border-radius: var(--radius-full);
+    background: var(--color-brand-action);
+    color: var(--color-paper-2);
+    box-shadow: 0 10px 28px rgb(11 13 12 / 0.28);
+    transition: background-color var(--duration-base) var(--ease-out);
+  }
+  .wa-float:hover {
+    background: var(--color-brand-action-hover);
+  }
+  .wa-float:focus-visible {
+    outline: var(--border-emphasis) solid var(--color-paper-2);
+    outline-offset: var(--spacing);
+    box-shadow: 0 0 0 calc(var(--spacing) * 2) var(--color-brand-ink);
+  }
+  .wa-float :global(.wa-float__icon) {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wa-float {
+      transition: none;
+    }
+  }
+  /* La cabecera mantiene WhatsApp accesible cuando el margen no admite otro control. */
+  @media (min-width: 90rem) and (max-width: 123.99rem) {
+    .wa-float {
+      width: 2.75rem;
+      height: 2.75rem;
+      right: 0.3rem;
+    }
+    .wa-float :global(.wa-float__icon) {
+      width: 1.375rem;
+      height: 1.375rem;
+    }
+  }
+  @media print, (width < 90rem) {
+    .wa-float {
+      display: none;
+    }
+  }
+</style>

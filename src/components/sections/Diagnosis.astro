@@ -1,0 +1,956 @@
+---
+/**
+ * «Del diagnóstico al resultado» (Signature V6.1): la intervención de UN
+ * equipo real en tres tiempos, con dos fotografías reales del mismo equipo.
+ *
+ *   1. REVISIÓN      La encimera abierta (P01), fija. Con el scroll aparecen,
+ *                    una a una, las piezas que se ven en la imagen, cada una
+ *                    con su marcador, su línea y su ficha; una luz de
+ *                    inspección viaja de pieza en pieza.
+ *   2. INTERVENCIÓN  Todas las piezas señaladas a la vez.
+ *   3. RESULTADO     La fotografía del equipo terminado (P02) entra de
+ *                    izquierda a derecha y cubre a la anterior. Al subir, todo
+ *                    se deshace.
+ *
+ * Las fotografías nunca se amplían ni se desplazan. P02 (4:3) se muestra en
+ * el marco 16:9 con `cover`: solo pierde mesón arriba y abajo.
+ *
+ * Dos composiciones del mismo HTML, según la pantalla:
+ * - ESCENARIO (apaisado, ≥ 1024 px): la foto ocupa la pantalla fija; las
+ *   fichas se anotan SOBRE ella y debajo queda el tiempo actual y el avance.
+ *   En ultrawide las fichas pasan a los costados.
+ * - PASOS (teléfono y vertical): la foto queda fija bajo el header y los
+ *   textos pasan por debajo; la imagen sigue al texto que se lee.
+ *
+ * HTML PRIMERO. Sin JS, con reduced motion o en pantallas muy bajas: las dos
+ * fotografías lado a lado (abierta, con sus cuatro marcadores, y terminada) y
+ * la lista completa de tiempos y piezas, sin nada oculto.
+ *
+ * Posiciones y textos: src/data/diagnosis.ts.
+ */
+import { Image } from 'astro:assets';
+import TechIcon from '../ui/TechIcon.astro';
+import { diagnosisContent as content } from '../../data/diagnosis';
+import { PHOTOS } from '../media/photoCatalog';
+const before = PHOTOS.encimeraAbierta;
+const after = PHOTOS.encimeraVidrio;
+const { parts } = content;
+const [revision, intervencion, resultado] = content.phases;
+const pct = (n: number) => `${(n * 100).toFixed(2)}%`;
+---
+
+<section
+  id="diagnostico"
+  class="insp sheet"
+  data-tone="dark"
+  aria-labelledby="diagnosis-title"
+  data-diagnosis
+>
+  <header class="insp__intro page">
+    <div>
+      <p class="type-label text-brand-on-dark">{content.eyebrow}</p>
+      <h2
+        id="diagnosis-title"
+        class="type-display text-title mt-5"
+        data-reveal="title"
+        style="--reveal-order: 1"
+      >
+        {content.heading}
+      </h2>
+    </div>
+    <div class="insp__lede">
+      <p class="text-ink-2-on-dark text-lead text-pretty">{content.body}</p><a
+        class="text-brand-on-dark mt-3 inline-flex py-2 font-semibold underline underline-offset-4"
+        href="#trabajos">Ir a los comparadores</a
+      >
+    </div>
+  </header>
+
+  <div class="insp__body" data-insp-body>
+    <div class="insp__stage" data-insp-stage>
+      <div class="insp__scene">
+        <div class="insp__frame" data-insp-frame>
+          <figure class="insp__plate">
+            <Image
+              src={before.src}
+              alt={before.alt}
+              widths={[480, 640, 800, 960, 1280]}
+              fetchpriority="low"
+              sizes="(min-width: 64rem) min(94vw, 1664px), 100vw"
+              format="webp"
+              loading="lazy"
+              class="insp__photo"
+            />
+            <span class="insp__light" aria-hidden="true" data-insp-light></span>
+            <svg
+              class="insp__lines"
+              viewBox="0 0 1280 720"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              {
+                parts.map((part, i) => (
+                  <line
+                    class="insp__line"
+                    data-insp-line={i}
+                    x1={part.x * 1280}
+                    y1={part.y * 720}
+                    x2={part.tagX * 1280}
+                    y2={part.tagY * 720}
+                    pathLength="1"
+                  />
+                ))
+              }
+            </svg>
+            {
+              parts.map((part, i) => (
+                <span
+                  class="insp__mark dial"
+                  data-insp-mark={i}
+                  style={`left:${pct(part.x)};top:${pct(part.y)}`}
+                  aria-hidden="true"
+                />
+              ))
+            }
+            {
+              parts.map((part, i) => (
+                <span
+                  class:list={['insp__tag', part.tagAlign === 'end' && 'insp__tag--end']}
+                  data-insp-tag={i}
+                  style={`left:${pct(part.tagX)};top:${pct(part.tagY)}`}
+                  aria-hidden="true"
+                >
+                  {part.label}
+                </span>
+              ))
+            }
+            <figcaption class="insp__chip">{content.beforeChip}</figcaption>
+          </figure>
+
+          <figure class="insp__after">
+            <Image
+              src={after.src}
+              alt={after.alt}
+              widths={[480, 640, 800, 960, 1280]}
+              fetchpriority="low"
+              sizes="(min-width: 64rem) min(94vw, 1664px), 100vw"
+              format="webp"
+              loading="lazy"
+              class="insp__photo"
+            />
+            <figcaption class="insp__chip insp__chip--result">{content.afterChip}</figcaption>
+          </figure>
+          <span class="insp__edge" aria-hidden="true"></span>
+        </div>
+
+        <ol class="insp__readout" role="list" data-insp-readout>
+          <li class="insp__item insp__item--phase" data-insp-item="0" data-insp-phase="0">
+            <p class="insp__kicker"><span>01</span> {revision.label}</p>
+            <h3 class="insp__title">{revision.heading}</h3>
+            <p class="insp__text">{revision.text}</p>
+          </li>
+          {
+            parts.map((part, i) => (
+              <li
+                class:list={[
+                  'insp__item insp__item--part',
+                  part.tagY < 0.5 ? 'insp__item--top' : 'insp__item--bottom',
+                  part.tagAlign === 'end' ? 'insp__item--end' : 'insp__item--start',
+                  part.x < 0.5 ? 'insp__item--left' : 'insp__item--right',
+                ]}
+                data-insp-item={i + 1}
+                style={`--cx:${pct(part.tagX)};--cy:${pct(part.tagY)}`}
+              >
+                <h3 class="insp__title">{part.label}</h3>
+                <p class="insp__text">{part.text}</p>
+              </li>
+            ))
+          }
+          <li
+            class="insp__item insp__item--phase"
+            data-insp-item={parts.length + 1}
+            data-insp-phase="1"
+          >
+            <p class="insp__kicker"><span>02</span> {intervencion.label}</p>
+            <h3 class="insp__title">{intervencion.heading}</h3>
+            <p class="insp__text">{intervencion.text}</p>
+          </li>
+          <li
+            class="insp__item insp__item--phase"
+            data-insp-item={parts.length + 2}
+            data-insp-phase="2"
+          >
+            <p class="insp__kicker"><span>03</span> {resultado.label}</p>
+            <h3 class="insp__title">{resultado.heading}</h3>
+            <p class="insp__text">{resultado.text}</p>
+            <a href="#servicios" class="insp__link">
+              {content.servicesLinkLabel}<TechIcon name="flecha" class="size-5" />
+            </a>
+          </li>
+        </ol>
+
+        {/* Avance por tiempos (solo en el escenario; los <li> ya lo dicen en texto). */}
+        <div class="insp__stepper" aria-hidden="true">
+          {
+            content.phases.map((phase, i) => (
+              <span class="insp__step" data-insp-step={i}>
+                <span class="insp__step-label">
+                  <span>{String(i + 1).padStart(2, '0')}</span> {phase.label}
+                </span>
+                <span class="insp__step-bar">
+                  <span />
+                </span>
+              </span>
+            ))
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .insp {
+    background: var(--color-stage);
+    color: var(--color-ink-on-dark);
+  }
+  .insp__intro {
+    display: grid;
+    gap: 1.5rem var(--composition-gap);
+    padding-block: var(--section-y) clamp(2rem, 1.5rem + 2vw, 4rem);
+  }
+  .insp__intro h2 {
+    max-width: 14ch;
+  }
+  .insp__lede {
+    max-width: 36rem;
+  }
+  @media (min-width: 64rem) {
+    .insp__intro {
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+      align-items: end;
+    }
+    .insp__lede {
+      justify-self: end;
+    }
+  }
+
+  /* ── ESTÁTICO (sin JS / reduced motion / pantallas bajas): las dos
+     fotografías a la vista y la lista completa debajo. ── */
+  .insp__body {
+    width: var(--page);
+    margin-inline: auto;
+    padding-bottom: var(--section-y);
+  }
+  .insp__scene {
+    position: relative;
+    max-width: var(--media-landscape);
+    margin-inline: auto;
+  }
+  .insp__frame {
+    position: relative;
+    display: grid;
+    gap: 0.75rem;
+  }
+  .insp__plate,
+  .insp__after {
+    position: relative;
+    margin: 0;
+    overflow: hidden;
+    isolation: isolate;
+    border-radius: var(--radius-photo);
+    background: var(--color-stage-2);
+  }
+  .insp__plate {
+    aspect-ratio: 16 / 9;
+  }
+  .insp__after {
+    aspect-ratio: 4 / 3;
+  }
+  .insp__photo {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .insp__light {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .insp__lines {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .insp__line {
+    stroke: #f3f5f4d9;
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+  /* Marcador: punto de esmalte con aro verde; el activo muestra su escala. */
+  .insp__mark {
+    --dial-gap: 0.5rem;
+    --dial-depth: 0.3rem;
+    --dial-step: 18deg;
+    --dial-tick: 2.4deg;
+    --dial-color: var(--color-ink-on-dark);
+    position: absolute;
+    width: 0.875rem;
+    height: 0.875rem;
+    margin: -0.4375rem 0 0 -0.4375rem;
+    border-radius: 50%;
+    background: var(--color-ink-on-dark);
+    box-shadow:
+      0 0 0 3px var(--color-brand),
+      0 0 0 8px rgb(76 158 93 / 0.28),
+      0 2px 10px rgb(11 13 12 / 0.6);
+  }
+  .insp__mark::before {
+    opacity: 0;
+    transition: opacity 400ms var(--ease-out);
+  }
+  .insp__mark.is-current::before {
+    opacity: 1;
+  }
+  .insp__tag {
+    position: absolute;
+    translate: 0 -50%;
+    padding: 0.4rem 0.8rem;
+    border: 1px solid rgb(243 245 244 / 0.2);
+    border-radius: var(--radius-full);
+    background: rgb(11 13 12 / 0.85);
+    color: var(--color-ink-on-dark);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .insp__tag--end {
+    translate: -100% -50%;
+  }
+  /* Rótulo de cada fotografía. */
+  .insp__chip {
+    position: absolute;
+    top: clamp(0.6rem, 1.4vw, 1.1rem);
+    left: clamp(0.6rem, 1.4vw, 1.1rem);
+    z-index: 1;
+    padding: 0.45rem 0.9rem;
+    border-radius: var(--radius-full);
+    background: rgb(11 13 12 / 0.82);
+    color: var(--color-ink-on-dark);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: var(--tracking-label);
+    line-height: 1.2;
+    text-transform: uppercase;
+  }
+  .insp__chip--result {
+    background: var(--color-brand-action);
+    color: var(--color-paper-2);
+  }
+  .insp__edge,
+  .insp__stepper {
+    display: none;
+  }
+
+  .insp__readout {
+    display: grid;
+    gap: 1.75rem var(--composition-gap);
+    margin-top: 2.5rem;
+  }
+  .insp__item--part {
+    padding-top: 1.1rem;
+    border-top: 1px solid var(--color-hairline-dark);
+  }
+  .insp__kicker {
+    color: var(--color-ink-2-on-dark);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+  }
+  .insp__kicker span {
+    margin-right: 0.5em;
+    color: var(--color-brand-on-dark);
+  }
+  .insp__title {
+    text-wrap: balance;
+    font-size: var(--text-lg);
+    font-weight: 700;
+    font-stretch: 118%;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+  }
+  .insp__item--phase .insp__title {
+    margin-top: 0.5rem;
+    font-size: var(--text-subtitle);
+    font-weight: 800;
+    font-stretch: 125%;
+    letter-spacing: var(--tracking-display);
+  }
+  .insp__text {
+    margin-top: 0.5rem;
+    max-width: 46ch;
+    color: var(--color-ink-2-on-dark);
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+  .insp__link {
+    display: inline-flex;
+    gap: 0.9rem;
+    align-items: center;
+    min-height: 2.75rem;
+    margin-top: 0.75rem;
+    color: var(--color-brand-on-dark);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.35em;
+  }
+  .insp__link:hover {
+    color: var(--color-ink-on-dark);
+  }
+  @media (min-width: 48rem) {
+    /* Las dos fotos comparten alto: el ancho de cada una sale de su formato. */
+    .insp__frame {
+      grid-template-columns: minmax(0, 1.7778fr) minmax(0, 1.3333fr);
+    }
+    .insp__readout {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .insp__item--phase {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (min-width: 80rem) {
+    .insp__readout {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 47.999rem) {
+    /* En la foto pequeña de un teléfono, solo marcadores; la lectura va abajo. */
+    .insp__tag,
+    .insp__lines {
+      display: none;
+    }
+  }
+
+  /* ── CON MOVIMIENTO (escenario y pasos): un solo marco ────────────────
+     El resultado se superpone a la foto abierta y entra con --wipe (0→1). */
+  @media (min-height: 34rem) {
+    :global([data-motion='full']) .insp__frame {
+      display: block;
+      aspect-ratio: 16 / 9;
+    }
+    :global([data-motion='full']) .insp__plate,
+    :global([data-motion='full']) .insp__after {
+      position: absolute;
+      inset: 0;
+      aspect-ratio: auto;
+    }
+    :global([data-motion='full']) .insp__after {
+      clip-path: inset(0 calc((1 - var(--wipe, 0)) * 100%) 0 0);
+    }
+    /* Filo de la transición: una línea de esmalte en el borde que avanza. */
+    :global([data-diagnosis][data-live]) .insp__edge {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: calc(var(--wipe, 0) * 100%);
+      display: block;
+      width: 2px;
+      margin-left: -1px;
+      background: var(--color-paper-2);
+      box-shadow: 0 0 1.5rem 0.25rem rgb(11 13 12 / 0.55);
+      opacity: var(--edge, 0);
+    }
+    :global([data-motion='full']) .insp__light {
+      --fx: 50%;
+      --fy: 50%;
+      --dim: 0;
+      background: radial-gradient(
+        circle at var(--fx) var(--fy),
+        transparent 0,
+        transparent 15%,
+        rgb(11 13 12 / 0.72) 29%
+      );
+      opacity: var(--dim);
+    }
+    :global([data-diagnosis][data-live]) .insp__mark,
+    :global([data-diagnosis][data-live]) .insp__tag {
+      opacity: 0;
+    }
+    :global([data-diagnosis][data-live]) .insp__line {
+      stroke-dashoffset: 1;
+    }
+  }
+
+  /* ── PASOS: teléfono y pantallas verticales ───────────────────────────
+     El marco se fija bajo el header; los textos pasan por debajo. */
+  @media (min-height: 34rem) and (max-width: 63.999rem),
+    (min-height: 34rem) and (max-aspect-ratio: 1249/1000) {
+    :global([data-motion='full']) .insp__body {
+      width: 100%;
+    }
+    :global([data-motion='full']) .insp__scene {
+      max-width: none;
+    }
+    :global([data-motion='full']) .insp__frame {
+      position: sticky;
+      z-index: 2;
+      top: var(--header-height);
+      width: min(100%, calc((100svh - var(--header-height)) * 0.52 * 16 / 9));
+      margin-inline: auto;
+      box-shadow: 0 1.5rem 2rem var(--color-stage);
+    }
+    :global([data-motion='full']) .insp__plate,
+    :global([data-motion='full']) .insp__after {
+      border-radius: 0;
+    }
+    :global([data-motion='full']) .insp__readout {
+      display: block;
+      width: var(--page);
+      margin: 0 auto;
+    }
+    :global([data-motion='full']) .insp__item {
+      display: flex;
+      min-height: 30svh;
+      flex-direction: column;
+      justify-content: center;
+      padding-block: 1.5rem;
+      border: 0;
+    }
+    :global([data-motion='full']) .insp__item:last-child {
+      padding-bottom: 14svh;
+    }
+    :global([data-motion='full']) .insp__title {
+      margin-top: 0;
+      font-size: var(--text-subtitle);
+      font-weight: 800;
+      font-stretch: 125%;
+      letter-spacing: var(--tracking-display);
+    }
+    :global([data-motion='full']) .insp__item--phase .insp__title {
+      margin-top: 0.5rem;
+    }
+    :global([data-motion='full']) .insp__text {
+      font-size: var(--text-lead);
+    }
+    /* El paso que se está leyendo se marca con el filete verde y el texto
+       en blanco; los demás quedan en gris legible (7.6:1), nunca atenuados
+       por opacidad. */
+    :global([data-diagnosis][data-live]) .insp__item {
+      padding-left: 1.1rem;
+      border-left: 3px solid var(--color-stage-3);
+      transition: border-color 400ms var(--ease-out);
+    }
+    :global([data-diagnosis][data-live]) .insp__item .insp__title {
+      color: var(--color-ink-2-on-dark);
+      transition: color 400ms var(--ease-out);
+    }
+    :global([data-diagnosis][data-live]) .insp__item.is-current,
+    :global([data-diagnosis][data-live]) .insp__item:focus-within {
+      border-left-color: var(--color-brand);
+    }
+    :global([data-diagnosis][data-live]) .insp__item.is-current .insp__title,
+    :global([data-diagnosis][data-live]) .insp__item.is-current .insp__text {
+      color: var(--color-ink-on-dark);
+    }
+  }
+
+  /* ── ESCENARIO: pantallas apaisadas desde 1024 px ─────────────────────
+     La foto, fija y grande; las fichas se anotan sobre ella. */
+  @media (min-width: 64rem) and (min-aspect-ratio: 5/4) and (min-height: 34rem) {
+    :global([data-motion='full']) .insp__body {
+      width: 100%;
+      height: 405svh;
+      padding: 0;
+    }
+    :global([data-motion='full']) .insp__stage {
+      position: sticky;
+      top: 0;
+      display: grid;
+      height: 100svh;
+      align-content: center;
+      justify-items: center;
+      /* Abajo queda sitio para la franja de lectura que cuelga de la foto. */
+      padding-block: calc(var(--header-height) + 0.75rem) 15rem;
+      overflow: clip;
+    }
+    :global([data-motion='full']) .insp__scene {
+      width: min(
+        var(--page),
+        calc((100svh - var(--header-height) - 15.75rem) * 16 / 9),
+        var(--media-landscape)
+      );
+      max-width: none;
+      margin: 0;
+    }
+    :global([data-motion='full']) .insp__plate,
+    :global([data-motion='full']) .insp__after {
+      border-radius: var(--radius-photo);
+    }
+    :global([data-motion='full']) .insp__readout {
+      position: absolute;
+      inset: 0;
+      display: block;
+      margin: 0;
+      pointer-events: none;
+    }
+    /* Ficha de cada pieza: junto a su ancla, sobre el mesón despejado. */
+    :global([data-motion='full']) .insp__item--part {
+      position: absolute;
+      width: min(17.5rem, 25%);
+      padding: 0.9rem 1.1rem 1rem;
+      border: 1px solid rgb(243 245 244 / 0.16);
+      border-radius: var(--radius-md);
+      background: rgb(11 13 12 / 0.94);
+      -webkit-backdrop-filter: blur(var(--blur-sm));
+      backdrop-filter: blur(var(--blur-sm));
+      pointer-events: auto;
+    }
+    :global([data-motion='full']) .insp__item--top {
+      top: calc(var(--cy) - 1.1rem);
+    }
+    :global([data-motion='full']) .insp__item--bottom {
+      bottom: calc(100% - var(--cy) - 1.1rem);
+    }
+    :global([data-motion='full']) .insp__item--start {
+      left: var(--cx);
+    }
+    :global([data-motion='full']) .insp__item--end {
+      right: calc(100% - var(--cx));
+    }
+    :global([data-motion='full']) .insp__item--part .insp__title {
+      font-size: clamp(1rem, 0.85rem + 0.5vw, 1.25rem);
+    }
+    :global([data-motion='full']) .insp__item--part .insp__text {
+      margin-top: 0.35rem;
+      font-size: var(--text-sm);
+      line-height: 1.4;
+      color: rgb(243 245 244 / 0.82);
+    }
+    :global([data-motion='full']) .insp__tag {
+      display: none;
+    }
+    :global([data-diagnosis][data-live]) .insp__item--part {
+      opacity: 0;
+      translate: 0 0.75rem;
+      transition:
+        opacity 450ms var(--ease-out),
+        translate 600ms var(--ease-cinema),
+        border-color 450ms var(--ease-out);
+    }
+    :global([data-diagnosis][data-live]) .insp__item--part.is-shown {
+      opacity: 1;
+      translate: none;
+    }
+    /* Las fichas ya vistas pasan a gris legible (7.6:1): el panel sigue
+       opaco y tapa la línea guía que termina detrás de él. */
+    :global([data-diagnosis][data-live]:not([data-complete]))
+      .insp__item--part.is-shown:not(.is-current)
+      :is(.insp__title, .insp__text) {
+      color: var(--color-ink-2-on-dark);
+    }
+    :global([data-diagnosis][data-live]) .insp__item--part.is-current {
+      border-color: var(--color-brand);
+    }
+    /* Cuando entra el resultado, las fichas de la revisión se retiran. */
+    :global([data-diagnosis][data-live][data-result]) .insp__item--part {
+      opacity: 0;
+      translate: 0 -0.5rem;
+      pointer-events: none;
+    }
+
+    /* Bajo la foto: el tiempo actual a la izquierda, el avance a la derecha. */
+    :global([data-motion='full']) .insp__item--phase {
+      position: absolute;
+      top: calc(100% + 1.1rem);
+      left: 0;
+      display: grid;
+      width: 62%;
+      grid-template-columns: minmax(0, 1fr);
+      gap: calc(var(--spacing) * 2);
+      pointer-events: auto;
+    }
+    :global([data-motion='full']) .insp__item--phase .insp__kicker {
+      grid-column: 1 / -1;
+    }
+    :global([data-motion='full']) .insp__item--phase .insp__title {
+      margin-top: 0;
+    }
+    :global([data-motion='full']) .insp__item--phase .insp__text {
+      max-width: 56ch;
+      margin: 0;
+      font-size: clamp(1rem, 0.7rem + 0.35vw, 1.375rem);
+    }
+    :global([data-motion='full']) .insp__item--phase .insp__link {
+      grid-column: 1;
+      justify-self: start;
+      min-height: 2rem;
+      margin-top: 0.1rem;
+      font-size: var(--text-sm);
+    }
+    :global([data-diagnosis][data-live]) .insp__item--phase {
+      opacity: 0;
+      translate: 0 0.6rem;
+      transition:
+        opacity 350ms var(--ease-out),
+        translate 500ms var(--ease-cinema);
+      pointer-events: none;
+    }
+    :global([data-diagnosis][data-live]) .insp__item--phase.is-phase,
+    :global([data-diagnosis][data-live]) .insp__item--phase:focus-within {
+      opacity: 1;
+      translate: none;
+      pointer-events: auto;
+    }
+    :global([data-diagnosis][data-live])
+      .insp__readout:focus-within
+      .insp__item--phase:not(:focus-within) {
+      opacity: 0;
+    }
+
+    :global([data-motion='full']) .insp__stepper {
+      position: absolute;
+      top: calc(100% + 1.25rem);
+      right: 0;
+      display: grid;
+      width: 32%;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+    .insp__step-label {
+      display: block;
+      color: var(--color-ink-2-on-dark);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      letter-spacing: var(--tracking-label);
+      text-transform: uppercase;
+      white-space: nowrap;
+      transition: color 300ms var(--ease-out);
+    }
+    .insp__step-label span {
+      display: block;
+      color: var(--color-brand-on-dark);
+    }
+    .insp__step.is-on .insp__step-label {
+      color: var(--color-ink-on-dark);
+    }
+    .insp__step-bar {
+      display: block;
+      height: 0.25rem;
+      margin-top: 0.5rem;
+      overflow: hidden;
+      border-radius: var(--radius-full);
+      background: var(--color-stage-3);
+    }
+    .insp__step-bar span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--color-brand);
+      transform: scaleX(var(--fill, 0));
+      transform-origin: left;
+    }
+  }
+
+  @media (min-width: 64rem) and (max-width: 100rem) and (min-aspect-ratio: 5/4) and (min-height: 34rem) {
+    :global([data-motion='full']) .insp__stepper {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* ── ESCENARIO ANCHO: pantallas ultrawide ─────────────────────────────
+     La foto llega a su tope de ampliación (1,3×) y sobra ancho: las fichas
+     salen a los costados y sobre la foto quedan solo los rótulos cortos. */
+  @media (min-width: 150rem) and (min-aspect-ratio: 2/1) and (min-height: 34rem) {
+    :global([data-motion='full']) .insp__item--part {
+      top: auto;
+      right: auto;
+      bottom: auto;
+      left: auto;
+      width: clamp(21rem, 12vw, 28rem);
+      padding: clamp(1.25rem, 1.2vw, 2rem);
+    }
+    :global([data-motion='full']) .insp__item--left {
+      right: calc(100% + clamp(2rem, 2vw, 4rem));
+    }
+    :global([data-motion='full']) .insp__item--right {
+      left: calc(100% + clamp(2rem, 2vw, 4rem));
+    }
+    :global([data-motion='full']) .insp__item--top {
+      top: 7%;
+    }
+    :global([data-motion='full']) .insp__item--bottom {
+      bottom: 7%;
+    }
+    :global([data-motion='full']) .insp__item--part .insp__title {
+      font-size: var(--text-xl);
+    }
+    :global([data-motion='full']) .insp__item--part .insp__text {
+      font-size: var(--text-lg);
+      line-height: 1.5;
+    }
+    :global([data-motion='full']) .insp__tag {
+      display: block;
+      font-size: var(--text-base);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .insp__mark.is-current::before {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  import { clamp01, measure, motionAllowed, onScroll, smoothed } from '../motion/scrollFrame';
+
+  const root = document.querySelector<HTMLElement>('[data-diagnosis]');
+  const body = root?.querySelector<HTMLElement>('[data-insp-body]');
+  const stage = root?.querySelector<HTMLElement>('[data-insp-stage]');
+  const frame = root?.querySelector<HTMLElement>('[data-insp-frame]');
+  const light = root?.querySelector<HTMLElement>('[data-insp-light]');
+  if (root && body && stage && frame && light) {
+    const marks = [...root.querySelectorAll<HTMLElement>('[data-insp-mark]')];
+    const tags = [...root.querySelectorAll<HTMLElement>('[data-insp-tag]')];
+    const lines = [...root.querySelectorAll<SVGLineElement>('[data-insp-line]')];
+    const items = [...root.querySelectorAll<HTMLElement>('[data-insp-item]')];
+    const phases = [...root.querySelectorAll<HTMLElement>('[data-insp-phase]')];
+    const steps = [...root.querySelectorAll<HTMLElement>('[data-insp-step]')];
+    const points = marks.map((mark) => [parseFloat(mark.style.left), parseFloat(mark.style.top)]);
+    const n = marks.length;
+    // Línea de tiempo (s): 0 = foto abierta · 1…n = pieza a pieza ·
+    // n+1 = intervención · n+2 = resultado.
+    const WIPE_FROM = n + 1.15;
+    const WIPE_SPAN = 0.8;
+    const END = n + 2.6;
+    let mode: 'stage' | 'steps' | '' = '';
+    let top = 0;
+    let span = 1;
+    let focus = 0;
+    let centers: number[] = [];
+    let current = -1;
+    let phase = -1;
+    const ease = (t: number) => t * t * (3 - 2 * t);
+    const detect = (): typeof mode => {
+      if (!motionAllowed()) return '';
+      if (getComputedStyle(stage).position === 'sticky') return 'stage';
+      if (getComputedStyle(frame).position === 'sticky') return 'steps';
+      return '';
+    };
+
+    const render = (s: number) => {
+      root.dataset.s = s.toFixed(3);
+      const nextPhase = s < n + 0.5 ? 0 : s < n + 1.5 ? 1 : 2;
+      const index = nextPhase === 0 ? Math.max(0, Math.round(s)) : n + nextPhase;
+      if (index !== current || nextPhase !== phase) {
+        current = index;
+        phase = nextPhase;
+        items.forEach((item, i) => {
+          item.classList.toggle('is-current', i === index);
+          item.classList.toggle('is-shown', i >= 1 && i <= Math.min(index, n));
+        });
+        phases.forEach((item, i) => item.classList.toggle('is-phase', i === phase));
+        marks.forEach((mark, i) => mark.classList.toggle('is-current', i === index - 1));
+        steps.forEach((step, i) => step.classList.toggle('is-on', i <= phase));
+      }
+      root.toggleAttribute('data-complete', s > n + 0.3);
+      marks.forEach((mark, i) => {
+        // Cada pieza entra en [i + 0.45, i + 0.95] (i desde 0 → pieza 1).
+        const t = ease(clamp01((s - i - 0.45) / 0.5));
+        mark.style.opacity = t.toFixed(3);
+        mark.style.transform = `scale(${(0.4 + 0.6 * t).toFixed(3)})`;
+        const draw = ease(clamp01((s - i - 0.6) / 0.35));
+        lines[i]?.style.setProperty('stroke-dashoffset', (1 - draw).toFixed(3));
+        if (tags[i]) tags[i].style.opacity = ease(clamp01((s - i - 0.8) / 0.2)).toFixed(3);
+      });
+      // Luz: sigue a la pieza activa; al empezar y desde la intervención, la foto entera.
+      const k = Math.max(0, Math.min(n - 1, Math.floor(s - 1)));
+      const f = ease(clamp01(s - 1 - k));
+      const from = points[k] ?? [50, 50];
+      const to = points[Math.min(n - 1, k + 1)] ?? from;
+      const fx = s < 1 ? points[0][0] : from[0] + (to[0] - from[0]) * (s >= n ? 0 : f);
+      const fy = s < 1 ? points[0][1] : from[1] + (to[1] - from[1]) * (s >= n ? 0 : f);
+      const dim = ease(clamp01((s - 0.55) / 0.45)) * (1 - ease(clamp01((s - n - 0.1) / 0.5)));
+      light.style.setProperty('--fx', `${fx.toFixed(2)}%`);
+      light.style.setProperty('--fy', `${fy.toFixed(2)}%`);
+      light.style.setProperty('--dim', dim.toFixed(3));
+      // Resultado: la segunda fotografía entra de izquierda a derecha.
+      const wipe = ease(clamp01((s - WIPE_FROM) / WIPE_SPAN));
+      root.style.setProperty('--wipe', wipe.toFixed(4));
+      root.style.setProperty('--edge', wipe > 0.002 && wipe < 0.998 ? '1' : '0');
+      root.toggleAttribute('data-result', wipe > 0.08);
+      // Avance por tiempos.
+      const fills = [s / (n + 0.5), s - (n + 0.5), (s - (n + 1.5)) / 0.6];
+      steps.forEach((step, i) => step.style.setProperty('--fill', clamp01(fills[i]).toFixed(3)));
+    };
+    const apply = smoothed(render, 0.22);
+
+    const reset = () => {
+      root.removeAttribute('data-live');
+      root.removeAttribute('data-complete');
+      root.removeAttribute('data-result');
+      root.style.removeProperty('--wipe');
+      root.style.removeProperty('--edge');
+      items.forEach((item) => item.classList.remove('is-current', 'is-shown', 'is-phase'));
+      marks.forEach((mark, i) => {
+        mark.classList.remove('is-current');
+        mark.removeAttribute('style');
+        mark.style.left = `${points[i][0]}%`;
+        mark.style.top = `${points[i][1]}%`;
+      });
+      steps.forEach((step) => step.classList.remove('is-on'));
+      tags.forEach((tag) => (tag.style.opacity = ''));
+      lines.forEach((line) => line.style.removeProperty('stroke-dashoffset'));
+      light.style.removeProperty('--dim');
+      current = -1;
+      phase = -1;
+    };
+
+    const layout = () => {
+      mode = detect();
+      if (!mode) return reset();
+      root.setAttribute('data-live', mode);
+      if (mode === 'stage') {
+        const box = measure(body);
+        top = box.top;
+        span = Math.max(1, box.height - stage.clientHeight);
+      } else {
+        // Línea de lectura: un poco por debajo de la foto fija.
+        const header = document.querySelector<HTMLElement>('[data-site-header]');
+        const pinned = (header?.offsetHeight ?? 0) + frame.offsetHeight;
+        focus = pinned + (innerHeight - pinned) * 0.42;
+        centers = items.map((item) => {
+          const box = measure(item);
+          return box.top + box.height / 2;
+        });
+      }
+    };
+
+    onScroll(() => {
+      if (!mode || document.hidden) return;
+      if (mode === 'stage') return apply(clamp01((scrollY - top) / span) * END);
+      const y = scrollY + focus;
+      const last = centers.length - 1;
+      let s = 0;
+      if (y >= centers[last]) s = last + Math.min(0.6, (y - centers[last]) / 240);
+      else
+        for (let i = 0; i < last; i++)
+          if (y >= centers[i] && y < centers[i + 1])
+            s = i + (y - centers[i]) / (centers[i + 1] - centers[i]);
+      apply(s);
+    }, layout);
+    matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', layout);
+  }
+</script>

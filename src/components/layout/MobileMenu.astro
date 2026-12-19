@@ -56,14 +56,42 @@ const PANEL_ID = 'mobile-menu-panel';
 const { pathname } = Astro.url;
 ---
 
-<div class="md:hidden" data-mobile-menu>
+<div class="lg:hidden" data-mobile-menu>
+  <noscript>
+    <details class="nojs-menu">
+      <summary class="min-h-11 cursor-pointer px-1 py-3 whitespace-nowrap">Menú</summary>
+      <nav
+        aria-label="Principal (sin JavaScript)"
+        class="bg-paper-2 text-ink border-hairline absolute inset-x-[calc(-1*var(--gutter))] top-full flex max-h-[calc(100dvh-var(--header-height))] flex-col overflow-y-auto border-b p-4"
+      >
+        {
+          availableNav.map((item) => (
+            <a href={item.href} class="min-h-11 px-3 py-3">
+              {item.label}
+            </a>
+          ))
+        }
+      </nav>
+    </details>
+    <style is:inline>
+      /* Sin scripts, el menú desplegado queda atrás al seguir un ancla. */
+      @media (width < 64rem) {
+        .site-header:has(.nojs-menu[open]) {
+          position: relative;
+        }
+      }
+      [data-mobile-menu-trigger] {
+        display: none !important;
+      }
+    </style>
+  </noscript>
   <button
     type="button"
     data-mobile-menu-trigger
     aria-expanded="false"
     aria-controls={PANEL_ID}
     aria-label="Abrir menú"
-    class="text-ink hover:bg-paper-2 group inline-flex size-10 items-center justify-center rounded-md transition-colors [transition-duration:var(--duration-fast)]"
+    class="text-ink hover:bg-paper group inline-flex size-11 items-center justify-center rounded-full transition-colors [transition-duration:var(--duration-fast)]"
   >
     {
       /* Un <svg> por estado en vez de reescribir el `d` desde JS: el icono lo
@@ -105,16 +133,16 @@ const { pathname } = Astro.url;
     id={PANEL_ID}
     data-mobile-menu-panel
     inert
-    class="border-hairline bg-paper absolute inset-x-0 top-full border-b shadow-md"
+    class="border-hairline bg-paper-2 absolute inset-x-[calc(-1*var(--gutter))] top-full border-b shadow-md"
   >
-    <div class="min-h-0 overflow-hidden">
-      <nav aria-label="Principal (móvil)" class="flex flex-col gap-1 px-4 py-4">
+    <div class="max-h-[calc(100dvh-var(--header-height))] min-h-0 overflow-y-auto">
+      <nav aria-label="Principal (móvil)" class="flex flex-col px-(--gutter) pt-2 pb-6">
         {
           availableNav.map((item) => (
             <a
               href={item.href}
               aria-current={isCurrentNavItem(pathname, item.href) ? 'page' : undefined}
-              class="text-ink-2 hover:bg-paper-2 hover:text-ink aria-[current=page]:text-brand-ink rounded-md px-3 py-2 text-base font-medium transition-colors [transition-duration:var(--duration-fast)]"
+              class="type-display text-ink hover:text-brand-ink aria-[current=page]:text-brand-ink border-hairline border-b py-4 text-2xl transition-colors [transition-duration:var(--duration-fast)] last:border-b-0"
             >
               {item.label}
             </a>
@@ -189,6 +217,11 @@ const { pathname } = Astro.url;
     };
 
     trigger.addEventListener('click', () => setOpen(!isOpen()));
+
+    root.addEventListener('focusout', (event) => {
+      if (isOpen() && event.relatedTarget instanceof Node && !root.contains(event.relatedTarget))
+        setOpen(false);
+    });
 
     // Escape devuelve el foco al trigger; el clic exterior no, porque el foco
     // ya se fue a donde el usuario apuntó. Mismo comportamiento que el island.

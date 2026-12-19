@@ -1,0 +1,130 @@
+---
+/**
+ * Parejas confirmadas por el propietario. No generan entidades Case ni rutas.
+ *
+ * Dos presentaciones del mismo dato (photoCatalog.ts#ARCHIVE_COMPARISONS):
+ * - `accordion` (home, columna lateral de «Trabajos reales»): disclosures
+ *   nativos excluyentes, el primero abierto.
+ * - `gallery` (V7, /trabajos/): las parejas lado a lado, abiertas, bajo el
+ *   encabezado que pone la página. Siguen rotuladas como archivo.
+ */
+import BeforeAfterComparator from './BeforeAfterComparatorNative.astro';
+import { PHOTOS, ARCHIVE_COMPARISONS } from '../media/photoCatalog';
+
+interface Props {
+  layout?: 'accordion' | 'gallery';
+}
+const { layout = 'accordion' } = Astro.props as Props;
+const pairs = ARCHIVE_COMPARISONS.map((comparison) => ({
+  ...comparison,
+  beforePhoto: PHOTOS[comparison.before],
+  afterPhoto: PHOTOS[comparison.after],
+}));
+---
+
+{
+  layout === 'gallery' ? (
+    <div class="archive-pairs">
+      {pairs.map((pair) => (
+        <article class="archive-pairs__item">
+          <div class="archive-pairs__copy">
+            <h3 class="archive-pairs__title type-display">{pair.title}</h3>
+          </div>
+          <div class="archive-pairs__media">
+            <BeforeAfterComparator
+              pair={{
+                before: pair.beforePhoto.src,
+                after: pair.afterPhoto.src,
+                caption: pair.caption,
+              }}
+              size="evidence"
+              alt={pair.title}
+              beforeAlt={pair.beforePhoto.alt}
+              afterAlt={pair.afterPhoto.alt}
+              fit="contain"
+              fullPhotos
+            />
+          </div>
+        </article>
+      ))}
+    </div>
+  ) : (
+    <div class="grid gap-4">
+      <header>
+        <h3 id="work-evidence-title" class="type-caption text-brand-ink">
+          Archivo fotográfico
+        </h3>
+        <p class="text-ink-2 mt-2 text-sm">Más trabajos reales, antes y después.</p>
+      </header>
+      {pairs.map((pair, i) => (
+        <details
+          name="archive-comparisons"
+          open={i === 0}
+          class="group/archive bg-paper-2 rounded-panel p-4"
+        >
+          <summary class="text-brand-ink flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 font-semibold [&::-webkit-details-marker]:hidden">
+            <span>
+              {pair.title}
+              <span class="text-ink-2 mt-1 block text-xs font-normal">
+                Explorar antes / después
+              </span>
+            </span>
+            <span
+              aria-hidden="true"
+              class="text-xl group-open/archive:rotate-45 motion-safe:transition-transform"
+            >
+              +
+            </span>
+          </summary>
+          <div class="mt-4">
+            <BeforeAfterComparator
+              pair={{
+                before: pair.beforePhoto.src,
+                after: pair.afterPhoto.src,
+                caption: pair.caption,
+              }}
+              alt={pair.title}
+              beforeAlt={pair.beforePhoto.alt}
+              afterAlt={pair.afterPhoto.alt}
+              fit="contain"
+              fullPhotos
+            />
+          </div>
+        </details>
+      ))}
+    </div>
+  )
+}
+
+<style>
+  .archive-pairs {
+    display: grid;
+    gap: clamp(1rem, 0.5rem + 1.5vw, 2rem);
+  }
+  .archive-pairs__item {
+    display: grid;
+    gap: 1.5rem var(--composition-gap);
+    align-content: start;
+    border-top: 1px solid var(--color-hairline-strong);
+    padding-top: 1rem;
+  }
+  .archive-pairs__title {
+    margin-top: 0.6rem;
+    font-size: var(--text-editorial);
+    line-height: var(--text-editorial--line-height);
+  }
+  .archive-pairs__media :global(.ba) {
+    width: 100%;
+    max-width: var(--media-evidence);
+    margin-inline: auto;
+  }
+  @media (min-width: 48rem) {
+    .archive-pairs {
+      align-items: center;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      max-width: 66rem;
+      margin-inline: auto;
+      gap: var(--composition-gap);
+    }
+  }
+</style>

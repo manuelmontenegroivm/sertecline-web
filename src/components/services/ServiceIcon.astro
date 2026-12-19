@@ -1,79 +1,37 @@
 ---
 /**
- * Resuelve el string `service.icon` (src/data/services.ts, kebab-case) al
- * componente Lucide correspondiente. Único punto que importa de
- * '@lucide/astro': si el set de íconos cambia algún día, solo se toca este
- * archivo y este Record — el resto del sistema sigue hablando en strings.
- * Decorativo por defecto (aria-hidden): el nombre accesible del servicio lo
- * da el `h3` del ServiceCard, nunca el ícono.
+ * Resuelve el string `service.icon` (src/data/services.ts) al ícono de la
+ * familia técnica de SERTECLINE (ui/TechIcon.astro, V3). Creative Rebuild V2:
+ * reemplaza el mapeo a Lucide, que no tenía siluetas propias para secadora,
+ * lavavajillas, calefón ni encimera.
+ *
+ * Las llaves siguen siendo las de services.ts (no se cambia el dato): aquí
+ * solo se decide qué dibujo representa cada una. Decorativo siempre: el
+ * nombre accesible del servicio lo da su título.
  */
-import {
-  WashingMachine,
-  Refrigerator,
-  Wind,
-  Flame,
-  Wrench,
-  Droplets,
-  Heater,
-  CalendarCheck,
-  HardHat,
-  Grid2x2,
-  Microwave,
-  type IconProps,
-} from '@lucide/astro';
+import TechIcon, { type TechIconName } from '../ui/TechIcon.astro';
 
-// Las llaves son los `icon` de src/data/services.ts. El nombre Lucide describe
-// la forma del trazo, no el equipo: `microwave` es la caja con puerta y panel
-// que representa un horno, y `grid-2x2` la superficie de cuatro zonas que
-// representa una encimera —Lucide no tiene un ícono de horno ni de encimera—.
-// Cuando la entrada es una intención sobre un equipo que ya tiene ícono propio,
-// el ícono representa la intención y no el equipo: así `sparkles` distingue la
-// limpieza de lavadoras de su reparación, y `calendar-check` y `hard-hat`
-// distinguen la mantención y la instalación de calefones de su reparación.
-const ICONS = {
-  'washing-machine': WashingMachine,
-  refrigerator: Refrigerator,
-  wind: Wind,
-  flame: Flame,
-  wrench: Wrench,
-  droplets: Droplets,
-  heater: Heater,
-  'calendar-check': CalendarCheck,
-  'hard-hat': HardHat,
-  'grid-2x2': Grid2x2,
-  microwave: Microwave,
-} as const;
+const ICONS: Record<string, TechIconName> = {
+  'washing-machine': 'lavadora-frontal',
+  sparkles: 'mantencion',
+  heater: 'calefon',
+  wind: 'secadora',
+  droplets: 'lavavajillas',
+  flame: 'cocina',
+  'calendar-check': 'mantencion',
+  'hard-hat': 'instalacion',
+  'grid-2x2': 'encimera',
+  microwave: 'cocina',
+  wrench: 'instalacion',
+  refrigerator: 'refrigerador',
+};
 
-export type ServiceIconName = keyof typeof ICONS | 'sparkles';
-
-interface Props extends Omit<IconProps, 'name'> {
+interface Props {
   name: string;
+  class?: string;
 }
 
-const { name, class: className, ...rest } = Astro.props as Props;
-
-// CP 9.2 example: a cleaning brush and water line, on the existing 24px grid.
-const IconComponent = ICONS[name as keyof typeof ICONS] ?? Wrench;
+const { name, class: className } = Astro.props as Props;
 ---
 
-{
-  name === 'sparkles' ? (
-    <svg
-      class={className}
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.75"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      aria-hidden="true"
-      {...rest}
-    >
-      <path d="M14 3 9 8m-3 0 10 10m-8-8-5 5 6 6 5-5M5 17l3-3m0 6 3-3M16 7c0-1 2-4 2-4s2 3 2 4a2 2 0 0 1-4 0ZM16 21h5" />
-    </svg>
-  ) : (
-    <IconComponent class={className} stroke-width={1.75} aria-hidden="true" {...rest} />
-  )
-}
+<TechIcon name={ICONS[name] ?? 'reparacion'} class={className} />

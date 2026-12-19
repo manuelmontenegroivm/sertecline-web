@@ -1,62 +1,244 @@
 ---
+/**
+ * Índice de trabajos realizados (Signature V6): un portafolio de
+ * intervenciones reales.
+ *
+ * Apertura tipográfica con el recuento real de lo publicado, cada caso como
+ * una lámina de grafito (CaseCard: antes y después completos, lado a lado),
+ * las parejas antes/después de archivo confirmadas (V7) y, después, el
+ * archivo fotográfico como galería justificada. El archivo se rotula como tal: son fotografías reales
+ * de equipos, NO trabajos publicados; no tienen ficha ni se presentan como
+ * casos. El copy, la meta y el JSON-LD de esta página no cambian.
+ */
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import Container from '../../components/layout/Container.astro';
 import Breadcrumbs from '../../components/layout/Breadcrumbs.astro';
 import CaseCard from '../../components/cases/CaseCard.astro';
+import PhotoMosaic from '../../components/media/PhotoMosaic.astro';
+import ArchiveComparisons from '../../components/cases/ArchiveComparisons.astro';
+import ServiceCta from '../../components/services/ServiceCta.astro';
+import { ARCHIVE } from '../../components/media/photoCatalog';
 import { getPublishedCases } from '../../lib/content/cases';
 import { buildBreadcrumbStructuredData, buildCanonicalUrl } from '../../lib/seo/page';
 import type { Breadcrumb } from '../../types/breadcrumb';
 
-// El h1 de esta página. Constante local y no literal repetido: dentro de este
-// archivo lo imprimen el <title>, el <h1> y el último tramo del rastro, y son
-// la misma denominación, no tres decisiones.
 const HEADING = 'Trabajos realizados';
-
 const INTRO =
-  'Trabajos que Sertecline realizó a domicilio, cada uno con la fotografía de su resultado y el servicio al que corresponde.';
-
+  'Explora los trabajos de Sertecline a domicilio. Cada ficha reúne el servicio realizado y las fotografías del resultado.';
 const META_DESCRIPTION =
   'Trabajos realizados por Sertecline a domicilio en Santiago, con fotografías reales y el servicio técnico al que corresponde cada uno.';
-
 const EMPTY = 'Todavía no hay trabajos publicados en esta página.';
 
 const cases = await getPublishedCases();
-
-// Dos niveles, igual que una ficha de servicio: la home y esta página. El
-// último tramo no lleva href — es la página actual (ver src/types/breadcrumb.ts).
+// Recuento derivado de lo que esta misma página muestra: no es una cifra de
+// negocio (no cuenta trabajos realizados, solo lo publicado aquí).
+const counts = [
+  { value: cases.length, label: cases.length === 1 ? 'trabajo publicado' : 'trabajos publicados' },
+  { value: ARCHIVE.length, label: 'fotografías de archivo' },
+];
 const breadcrumbs: Breadcrumb[] = [{ name: 'Inicio', href: '/' }, { name: HEADING }];
-
-// Mismo array que el <ol> de <Breadcrumbs>, mismo builder que las fichas de
-// servicio — ver lib/seo/page.ts.
 const canonical = buildCanonicalUrl(Astro.url.pathname, Astro.site);
 const structuredData = buildBreadcrumbStructuredData(breadcrumbs, canonical);
 ---
 
 <BaseLayout title={HEADING} description={META_DESCRIPTION} canonical={canonical}>
   {
+    /* is:inline explícito: JSON-LD es datos, no un script a procesar/bundlear. */
     structuredData && (
       <script type="application/ld+json" slot="head" is:inline set:html={structuredData} />
     )
   }
-  <header class="bg-paper">
-    <Container size="content" class="pt-10 pb-8 md:pt-16 md:pb-12">
-      <Breadcrumbs items={breadcrumbs} class="mb-6" />
-      <h1 class="text-ink text-display font-black tracking-tighter">{HEADING}</h1>
-      <p class="text-ink-2 mt-4 max-w-prose text-lg leading-relaxed md:mt-6">{INTRO}</p>
-    </Container>
+  <header class="works-hero">
+    <div class="page works-hero__inner">
+      <Breadcrumbs items={breadcrumbs} />
+      <div class="works-hero__grid">
+        <div>
+          <p class="type-label text-ink-2">Servicio a domicilio</p>
+          <h1 class="type-display works-hero__title">{HEADING}</h1>
+        </div>
+        <div class="works-hero__aside">
+          <p class="text-ink-2 text-lead">{INTRO}</p>
+          <dl class="works-hero__counts">
+            {
+              counts.map((count) => (
+                <div>
+                  <dt>{count.label}</dt>
+                  <dd class="type-display">{count.value}</dd>
+                </div>
+              ))
+            }
+          </dl>
+        </div>
+      </div>
+      <nav class="works-hero__nav" aria-label="Explorar fotografías">
+        <a href="#trabajos-publicados">Trabajos publicados</a>
+        <a href="#parejas-title">Antes y después</a>
+        <a href="#archivo-title">Archivo fotográfico</a>
+      </nav>
+    </div>
   </header>
 
-  <Container size="content" class="pt-0 pb-16 md:pb-24">
-    {
-      cases.length > 0 ? (
-        <div class="flex flex-col gap-16 md:gap-24">
-          {cases.map((caseEntry) => (
-            <CaseCard case={caseEntry} />
-          ))}
+  <div class="works-list" id="trabajos-publicados">
+    <div class="page">
+      {
+        cases.length > 0 ? (
+          <div class="works-list__items">
+            {cases.map((caseEntry) => (
+              <CaseCard case={caseEntry} />
+            ))}
+          </div>
+        ) : (
+          <p class="text-ink-2 text-lead max-w-prose">{EMPTY}</p>
+        )
+      }
+    </div>
+  </div>
+
+  {
+    /* V7: las dos parejas que el propietario confirmó (mismo equipo, antes y
+       después) se veían aquí solo como fotos sueltas del archivo. Ahora se
+       comparan, rotuladas como archivo: no son casos publicados ni cuentan
+       como tales. Las mismas fotos siguen en el archivo completo de abajo. */
+  }
+  <section class="works-pairs" aria-labelledby="parejas-title">
+    <div class="page">
+      <div class="works-archive__heading">
+        <div>
+          <p class="type-label text-ink-2" data-reveal="rise">Archivo</p>
+          <h2
+            id="parejas-title"
+            class="type-display text-title mt-5"
+            data-reveal="title"
+            style="--reveal-order: 1"
+          >
+            Antes y después
+          </h2>
         </div>
-      ) : (
-        <p class="text-ink-2 max-w-prose text-lg">{EMPTY}</p>
-      )
-    }
-  </Container>
+        <p class="text-ink-2 text-lead" data-reveal="rise">
+          Compara las dos tomas de cada equipo. Mueve el divisor o abre las fotografías completas.
+        </p>
+      </div>
+      <ArchiveComparisons layout="gallery" />
+    </div>
+  </section>
+
+  <section class="works-archive" aria-labelledby="archivo-title">
+    <div class="page">
+      <div class="works-archive__heading">
+        <div>
+          <p class="type-label text-ink-2" data-reveal="rise">Archivo</p>
+          <h2
+            id="archivo-title"
+            class="type-display text-title mt-5"
+            data-reveal="title"
+            style="--reveal-order: 1"
+          >
+            Archivo fotográfico
+          </h2>
+        </div>
+        <p class="text-ink-2 text-lead" data-reveal="rise">
+          Fotografías reales de equipos de nuestro archivo. No son casos publicados.
+        </p>
+      </div>
+      <PhotoMosaic photos={ARCHIVE} label="Archivo fotográfico" />
+    </div>
+  </section>
+  <ServiceCta />
 </BaseLayout>
+
+<style>
+  .works-hero {
+    background: var(--color-paper);
+  }
+  .works-hero__inner {
+    padding-top: clamp(1.25rem, 1rem + 1vw, 2rem);
+  }
+  .works-hero__grid {
+    display: grid;
+    gap: 2rem var(--composition-gap);
+    padding-block: clamp(2rem, 1.25rem + 3vw, 4.5rem) clamp(2.5rem, 1.5rem + 4vw, 5.5rem);
+  }
+  .works-hero__title {
+    max-width: 10ch;
+    margin-top: 1.25rem;
+    font-size: var(--text-display);
+    line-height: var(--text-display--line-height);
+  }
+  .works-hero__aside {
+    max-width: 36rem;
+  }
+  .works-hero__counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem clamp(2rem, 4vw, 4.5rem);
+    margin-top: clamp(1.75rem, 1.25rem + 2vw, 3rem);
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--color-hairline-strong);
+  }
+  .works-hero__counts div {
+    display: flex;
+    flex-direction: column;
+  }
+  .works-hero__counts dd {
+    font-size: clamp(2.5rem, 1.75rem + 3vw, 5rem);
+    line-height: 1;
+    color: var(--color-brand-ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .works-hero__counts dt {
+    order: 2;
+    margin-top: 0.5rem;
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+  .works-hero__nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem clamp(1.25rem, 3vw, 3rem);
+    padding-block: 1rem;
+    border-top: 1px solid var(--color-hairline-strong);
+  }
+  .works-hero__nav a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 2.75rem;
+    font-weight: 600;
+  }
+
+  .works-hero__nav a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+    color: var(--color-brand-ink);
+  }
+  .works-list {
+    padding-block: var(--section-y);
+    scroll-margin-top: var(--header-height);
+  }
+  .works-list__items {
+    display: grid;
+    gap: clamp(1rem, 0.5rem + 2vw, 2.5rem);
+  }
+  .works-pairs {
+    padding-block: var(--section-y);
+    background: var(--color-paper);
+  }
+  .works-archive {
+    padding-block: var(--section-y);
+    background: var(--color-paper-2);
+  }
+  .works-archive__heading {
+    display: grid;
+    gap: 1.25rem var(--composition-gap);
+    margin-bottom: clamp(2rem, 1.5rem + 2.5vw, 4.5rem);
+  }
+  .works-archive__heading > p {
+    max-width: 36rem;
+  }
+  @media (min-width: 64rem) {
+    .works-hero__grid,
+    .works-archive__heading {
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+      align-items: end;
+    }
+  }
+</style>

@@ -1,0 +1,89 @@
+---
+/**
+ * Iconografía técnica de SERTECLINE — V3 (Signature Digital Experience).
+ *
+ * Por qué se rehízo (la V2 se leía infantil): trazo que engordaba con el
+ * tamaño (1,5 en una grilla de 24 = 6 px a 96 px), esquinas muy redondas y
+ * siluetas genéricas. La V3:
+ * - Grilla de 48 con márgenes de 4–5 unidades: espacio para el detalle que
+ *   hace reconocible a cada equipo (panel de mandos y pantalla, burlete y
+ *   vidrio de la puerta, bisagra, zócalo, ducto y conexiones del calefón).
+ * - Trazo fino CONSTANTE de 1,5 px a cualquier tamaño (`vector-effect:
+ *   non-scaling-stroke`): a 24 px y a 64 px el ícono pesa lo mismo que el
+ *   texto, como en un plano técnico.
+ * - Radios pequeños (2–3 unidades) y proporciones de equipos reales: la
+ *   lavadora frontal es más alta que ancha, el refrigerador tiene congelador
+ *   superior, la cocina tiene horno con visor y tirador.
+ * - Sin rellenos, sin pseudo-3D, sin caricatura. Color por `currentColor`.
+ *
+ * Referencias de grilla y grosor revisadas: Lucide, Tabler, Phosphor,
+ * Material Symbols. Ninguna resuelve a la vez carga frontal/superior,
+ * secadora, lavavajillas, calefón y encimera: el dibujo es original.
+ *
+ * Decorativos por defecto (aria-hidden); con `title` pasan a ser img con
+ * nombre accesible. SVG en línea: sin red ni dependencia de runtime.
+ */
+import type { TechIconName } from './techIconNames';
+
+export type { TechIconName };
+
+const PATHS: Record<TechIconName, string> = {
+  'lavadora-frontal':
+    '<rect x="8" y="4.5" width="32" height="38" rx="2.5"/><path d="M8 12.5h32"/><rect x="12" y="7.25" width="7.5" height="2.5" rx=".6"/><circle cx="30.5" cy="8.5" r="1.4"/><circle cx="35.5" cy="8.5" r="1.4"/><circle cx="24" cy="27.5" r="10.5"/><circle cx="24" cy="27.5" r="7.25"/><path d="M19.6 29.6a5 5 0 0 0 8.8 0"/><path d="M12.5 25v5"/><path d="M12 42.5v1.5M36 42.5v1.5"/>',
+  'lavadora-superior':
+    '<path d="M8 13V8a2.5 2.5 0 0 1 2.5-2.5h27A2.5 2.5 0 0 1 40 8v5"/><rect x="8" y="13" width="32" height="29.5" rx="2.5"/><rect x="12.5" y="8" width="7.5" height="2.5" rx=".6"/><circle cx="34.5" cy="9.25" r="1.4"/><path d="M8 19.5h32M20 19.5v1.75h8V19.5"/><path d="M12 42.5v1.5M36 42.5v1.5"/>',
+  refrigerador:
+    '<rect x="12" y="3.5" width="24" height="39.5" rx="2.5"/><path d="M12 17h24M16.5 8.5v5M16.5 21v9"/><path d="M15 43v1.5M33 43v1.5"/>',
+  cocina:
+    '<path d="M13 10.5V8h7.5v2.5M27.5 10.5V8H35v2.5"/><rect x="8" y="10.5" width="32" height="32.5" rx="2.5"/><path d="M8 17.5h32"/><circle cx="13.5" cy="14" r="1.4"/><circle cx="19.5" cy="14" r="1.4"/><circle cx="28.5" cy="14" r="1.4"/><circle cx="34.5" cy="14" r="1.4"/><path d="M15 21.5h18"/><rect x="13" y="24.5" width="22" height="13" rx="1.5"/><path d="M12 43v1.5M36 43v1.5"/>',
+  encimera:
+    '<rect x="4.5" y="10" width="39" height="28" rx="2.5"/><circle cx="15.5" cy="19.5" r="5.25"/><circle cx="15.5" cy="19.5" r="2.25"/><circle cx="32.5" cy="19" r="3.75"/><circle cx="15" cy="30.5" r="3.5"/><circle cx="32" cy="29.5" r="5"/><circle cx="32" cy="29.5" r="2"/>',
+  secadora:
+    '<rect x="8" y="4.5" width="32" height="38" rx="2.5"/><path d="M8 12.5h32"/><rect x="12" y="7.25" width="7.5" height="2.5" rx=".6"/><circle cx="35.5" cy="8.5" r="1.4"/><path d="M29 8.5h2.5"/><circle cx="24" cy="27.5" r="10.5"/><circle cx="24" cy="27.5" r="7.25"/><path d="M19.75 25h8.5M18.75 27.75h10.5M19.75 30.5h8.5"/><path d="M12 42.5v1.5M36 42.5v1.5"/>',
+  lavavajillas:
+    '<rect x="8" y="4.5" width="32" height="38.5" rx="2.5"/><path d="M8 11h32"/><rect x="12" y="6.5" width="6" height="2.5" rx=".6"/><circle cx="27" cy="7.75" r="1"/><circle cx="31" cy="7.75" r="1"/><circle cx="35" cy="7.75" r="1"/><path d="M15 15.5h18M8 38.5h32"/>',
+  calefon:
+    '<path d="M20.5 4.5V2h7v2.5"/><rect x="13" y="4.5" width="22" height="32" rx="3"/><circle cx="24" cy="12.5" r="3"/><path d="M24 9.5v1.75"/><rect x="19.5" y="20" width="9" height="7.5" rx="1"/><path d="M24 21.75c-1.2 1.35-1.7 2.2-1.7 3a1.7 1.7 0 0 0 3.4 0c0-.8-.5-1.65-1.7-3z"/><path d="M18 36.5v8M24 36.5v8M30 36.5v8M16.25 41h3.5M28.25 41h3.5"/>',
+  mantencion:
+    '<circle cx="24" cy="23" r="15"/><path d="M13.4 33.6l2.1-2.1M9 23h3M13.4 12.4l2.1 2.1M24 8v3M34.6 12.4l-2.1 2.1M39 23h-3"/><path d="M24 23l6.5-7"/><circle cx="24" cy="23" r="1.75"/><path d="M19 38h10v4H19z"/>',
+  reparacion:
+    '<path d="M29.4 6.6a8.25 8.25 0 0 0-10.65 10.65L6.5 29.5a3.2 3.2 0 0 0 4.5 4.5l12.25-12.25A8.25 8.25 0 0 0 33.9 11.1l-4.6 4.6-3.8-.8-.8-3.8z"/><path d="M29.5 29.5l9 9M32.75 26.25l9 9a3 3 0 0 1-4.25 4.25l-9-9"/>',
+  instalacion:
+    '<path d="M3.5 20.5h11M3.5 28.5h11M33.5 20.5h11M33.5 28.5h11"/><rect x="14.5" y="17.5" width="5" height="14" rx="1"/><rect x="19.5" y="19" width="9" height="11" rx="2"/><rect x="28.5" y="17.5" width="5" height="14" rx="1"/><path d="M24 19v-6.5h11"/>',
+  gas: '<path d="M24 4.5c1.2 5.6 9.5 9.6 9.5 19.3a9.5 9.5 0 0 1-19 0c0-3.6 1.6-6.3 3.8-8.4.4 3.3 2 5.4 4.1 6.2C21 16.8 21.6 9.6 24 4.5z"/><path d="M24 36.4a3.6 3.6 0 0 1-3.6-3.6c0-2 1.6-3.7 3.6-5.9 2 2.2 3.6 3.9 3.6 5.9a3.6 3.6 0 0 1-3.6 3.6z"/><path d="M14 43.5h20"/>',
+  electricidad: '<path d="M27.5 3.5 12.5 27h10.5l-2.5 17.5 15-23.5H25z"/>',
+  mas: '<path d="M24 11v26M11 24h26"/>',
+  flecha: '<path d="M9 24h29M27.5 13.5 38 24 27.5 34.5"/>',
+};
+
+interface Props {
+  name: TechIconName;
+  class?: string;
+  /** Nombre accesible. Sin él, el ícono es decorativo. */
+  title?: string;
+}
+
+const { name, class: className, title } = Astro.props as Props;
+---
+
+<svg
+  class:list={['tech-icon', className]}
+  viewBox="0 0 48 48"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.5"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden={title ? undefined : 'true'}
+  role={title ? 'img' : undefined}
+  aria-label={title}
+  focusable="false"
+  set:html={PATHS[name]}
+/>
+
+<style>
+  /* Trazo constante en px, sin importar el tamaño del ícono. */
+  .tech-icon :global(*) {
+    vector-effect: non-scaling-stroke;
+  }
+</style>

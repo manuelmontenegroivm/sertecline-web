@@ -45,7 +45,10 @@
  * el mismo elemento.
  */
 import type { ImageMetadata } from 'astro';
-import BeforeAfterComparator from './BeforeAfterComparator.astro';
+// CP Visual 02 (piloto): comparador nativo, sin React ni Framer Motion. La
+// versión anterior (BeforeAfterComparator.astro + isla) queda en el repo sin
+// consumidores; revertir el piloto es volver a importarla aquí.
+import BeforeAfterComparator from './BeforeAfterComparatorNative.astro';
 import CaseResultImage from './CaseResultImage.astro';
 
 export interface CaseEvidenceData {
@@ -61,9 +64,28 @@ interface Props {
   evidence: CaseEvidenceData;
   /** Título del caso: base del texto alternativo cuando la evidencia no lo declara. */
   title: string;
+  /** Tope de ancho del comparador (ver BeforeAfterComparatorNative.astro). */
+  size?: 'compact' | 'evidence';
+  /**
+   * La evidencia es el contenido principal de la página (ficha del caso):
+   * carga prioritaria. En home y en las fichas de servicio queda diferida.
+   */
+  priority?: boolean;
+  /** Superficie de presentación del comparador (ver BeforeAfterComparatorNative). */
+  tone?: 'light' | 'dark';
+  /** Ver BeforeAfterComparatorNative#fullPhotos. */
+  fullPhotos?: boolean;
 }
 
-const { evidence, title, presentation = 'default' } = Astro.props as Props;
+const {
+  evidence,
+  title,
+  presentation = 'default',
+  size,
+  priority = false,
+  tone = 'light',
+  fullPhotos = true,
+} = Astro.props as Props;
 
 // Mismo ancho objetivo y misma razón que BeforeAfterComparator.astro: la
 // fotografía estática ocupa el mismo lugar que ocuparía el comparador, así que
@@ -78,6 +100,10 @@ const TARGET_WIDTH = 960;
     <BeforeAfterComparator
       pair={{ before: evidence.before, after: evidence.result, caption: evidence.caption }}
       presentation={presentation}
+      size={size}
+      priority={priority}
+      tone={tone}
+      fullPhotos={fullPhotos}
       alt={title}
       beforeAlt={evidence.beforeAlt}
       afterAlt={evidence.resultAlt}
@@ -89,6 +115,8 @@ const TARGET_WIDTH = 960;
         title={title}
         resultAlt={evidence.resultAlt}
         width={TARGET_WIDTH}
+        loading={priority ? 'eager' : 'lazy'}
+        fetchpriority={priority ? 'high' : undefined}
         class:list={[
           'bg-paper-2 w-full',
           presentation === 'editorial' ? 'rounded-photo' : 'border-hairline rounded-2xl border',

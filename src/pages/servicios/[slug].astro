@@ -40,7 +40,7 @@ const catalogEntry = getServiceCatalogEntry(service.id);
 const title = catalogEntry.title;
 const seoTitle = catalogEntry.seoTitle;
 const { intro, metaDescription, faqs } = service.data;
-const { Content } = await render(service);
+const { Content, headings } = await render(service);
 
 // Sin condicionales por slug: la relación la declara cada caso en su propio
 // frontmatter (`service`), así que esta línea sirve igual a los servicios del
@@ -68,6 +68,7 @@ const showAccreditations = servicesWithAccreditations.some((id) => id === servic
 ---
 
 <ServiceLayout
+  serviceId={service.id}
   title={title}
   seoTitle={seoTitle}
   intro={intro}
@@ -75,6 +76,7 @@ const showAccreditations = servicesWithAccreditations.some((id) => id === servic
   faqs={faqs}
   relatedCases={relatedCases}
   showAccreditations={showAccreditations}
+  headings={headings.filter((heading) => heading.depth === 2)}
 >
   <Content />
 </ServiceLayout>

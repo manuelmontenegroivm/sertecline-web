@@ -1,48 +1,68 @@
 ---
 /**
- * Sección "Preguntas frecuentes" (EPIC 3.9). Vive debajo de "Cobertura" en
- * home. Lista las preguntas de src/data/faqs.ts (única fuente) usando FaqItem
- * (`<details>/<summary>` nativo, sin JS). Esta sección no emite FAQPage
- * JSON-LD y no está previsto que lo haga (EPIC 4.2 — Checkpoint 4.2.6): el
- * valor de estas preguntas —texto autocontenido, presente en el DOM inicial—
- * ya vive en el HTML visible. No confundir con el campo `faqs`
- * de la content collection `services` (content.config.ts): ese es para
- * preguntas específicas de cada ficha de servicio futura, un dataset
- * distinto que esta sección no consulta.
- * `scroll-mt-24` compensa el header sticky al navegar por ancla
- * (`/#preguntas-frecuentes`) — mismo tratamiento que las demás secciones de
- * home. Deliberadamente fuera de `primaryNav` (src/data/navigation.ts) por
- * ahora: decisión del proyecto de no sobrecargar la navegación, en especial
- * en móvil. El `id` queda estable para enlaces contextuales futuros (ej.
- * desde una página de servicio o desde el footer).
+ * Preguntas frecuentes de home (Signature V6). El encabezado acompaña a la
+ * lista (queda fijo en escritorio mientras se recorren las preguntas); cada
+ * pregunta es un panel. Las respuestas están siempre en el HTML.
  */
-import Section from '../layout/Section.astro';
-import Badge from '../ui/Badge.astro';
 import FaqItem from '../faq/FaqItem.astro';
 import { faqs } from '../../data/faqs';
 import { faqSectionContent } from '../../data/faqSection';
 ---
 
-<Section
-  as="section"
-  id="preguntas-frecuentes"
-  background="paper"
-  spacing="lg"
-  class="scroll-mt-24"
->
-  <div class="flex flex-col gap-8">
-    <div class="max-w-prose">
-      <Badge>{faqSectionContent.eyebrow}</Badge>
-      <h2 class="text-ink mt-4 text-3xl font-black tracking-tight md:text-4xl">
+<section id="preguntas-frecuentes" class="faq" aria-labelledby="faq-title">
+  <div class="page faq__inner">
+    <header class="faq__heading">
+      <p class="type-label text-ink-2">{faqSectionContent.eyebrow}</p>
+      <h2
+        id="faq-title"
+        class="type-display text-title mt-5"
+        data-reveal="title"
+        style="--reveal-order: 1"
+      >
         {faqSectionContent.heading}
       </h2>
-      <p class="text-ink-2 mt-4 text-lg">{faqSectionContent.intro}</p>
+      <p class="text-ink-2 text-lead mt-6">
+        {faqSectionContent.intro}
+      </p>
+    </header>
+    <div class="faq__body">
+      <div class="faq__list">
+        {
+          faqs.map((faq, index) => (
+            <FaqItem question={faq.question} answer={faq.answer} open={index === 0} />
+          ))
+        }
+      </div>
+      <p class="text-ink-2 mt-6">{faqSectionContent.note}</p>
     </div>
-
-    <div class="max-w-prose">
-      {faqs.map((faq) => <FaqItem question={faq.question} answer={faq.answer} />)}
-    </div>
-
-    <p class="text-ink-2 text-sm">{faqSectionContent.note}</p>
   </div>
-</Section>
+</section>
+
+<style>
+  .faq {
+    background: var(--color-paper);
+    color: var(--color-ink);
+  }
+  .faq__inner {
+    display: grid;
+    gap: 2.5rem var(--composition-gap);
+    padding-block: var(--section-y);
+  }
+  .faq__heading > p:last-child {
+    max-width: 30rem;
+  }
+  .faq__list {
+    display: grid;
+    gap: 0.5rem;
+  }
+  @media (min-width: 64rem) {
+    .faq__inner {
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+      align-items: start;
+    }
+    .faq__heading {
+      position: sticky;
+      top: calc(var(--header-height) + 2rem);
+    }
+  }
+</style>

@@ -1,80 +1,56 @@
 ---
 /**
  * Par de acciones de contacto: WhatsApp (primaria) + llamada telefónica
- * (secundaria). Extraído de sections/Contact.astro (EPIC 3.10) en el
- * Checkpoint 12, cuando las fichas de servicio pasaron a necesitar exactamente
- * el mismo par. Los href salen de lib/utils/contact.ts — aquí no se escribe
- * ni se normaliza el número.
+ * (secundaria). Los href salen de lib/utils/contact.ts — aquí no se escribe
+ * ni se normaliza el número. Ambas acciones usan <ButtonLink> (ver
+ * ui/buttonStyles.ts, contrato visual compartido con <Button>).
  *
- * Ambas acciones usan <ButtonLink> (ver ui/buttonStyles.ts, contrato visual
- * compartido con <Button>).
- *
- * SUPERFICIE: este componente asume que su contenedor tiene fondo `paper-2`
- * (hoy sus dos consumidores lo tienen: la sección Contacto de home y el CTA de
- * ficha de servicio, ambas con <Section background="paper-2">). Por eso el CTA
- * de teléfono sobreescribe puntualmente el fondo de la variante `secondary`
- * (bg-paper-2 → bg-paper): sin el override quedaría del mismo color que el
- * fondo. Se usa el modificador `!` de Tailwind para garantizar la
- * sobreescritura sin depender del orden de generación del stylesheet. Un
- * consumidor futuro sobre otro fondo debe revisar este supuesto en vez de
- * heredarlo.
- *
- * JERARQUÍA (EPIC 5 — Checkpoint 5.7). Ambas acciones eran `size="lg"`: medidas
- * en navegador daban 62px de alto y 20px de texto en las dos, con el mismo radio
- * y la misma clase de ancho. El único diferenciador era el color de fondo, y el
- * fondo del secundario sobre `paper-2` es un salto de 1.09:1 — es decir, lo que
- * el usuario percibía primero era que había DOS botones del mismo tamaño, no
- * cuál era la acción principal. Ahora el teléfono baja a `size="md"` —52px de
- * alto y 16px de texto, contra 60px y 20px del primario— y WhatsApp se queda en
- * `lg`: la jerarquía la hace la escala, sin cambiar
- * variante, ni color, ni ocultar la llamada. Es exactamente la resolución que
- * Hero.astro ya aplicó a su propio par en el Checkpoint 5.2 —primario `lg`,
- * secundario `md`—, así que el sitio tiene una sola forma de decir "esta es la
- * acción principal". El secundario sigue por encima del mínimo táctil de 44px.
- *
- * `sm:items-center` NO es alineación decorativa: sin él, este contenedor flex
- * queda en `align-items: stretch` y a partir de 640px —donde el par pasa a
- * fila— el navegador estira el botón `md` hasta la altura del `lg`, borrando en
- * desktop la jerarquía que sí se ve en móvil. Es la misma clase con la que
- * Hero.astro sostiene su par. Con esto ninguna de las dos alturas se iguala por
- * accidente, y por eso el CTA de WhatsApp ya no necesita el
- * `border border-transparent` que antes reservaba el espacio del borde del
- * secundario para emparejarlos: emparejarlos dejó de ser el objetivo.
+ * JERARQUÍA (EPIC 5 — Checkpoint 5.7). El teléfono va en `size="md"` y
+ * WhatsApp en `lg`: la jerarquía la hace la escala, sin ocultar la llamada. El
+ * secundario sigue por encima del mínimo táctil de 44px. `sm:items-center` NO
+ * es alineación decorativa: sin él, a partir de 640px el navegador estira el
+ * botón `md` hasta la altura del `lg` y borra esa jerarquía en escritorio.
  */
 import ButtonLink from '../ui/ButtonLink.astro';
 import VisuallyHidden from '../ui/VisuallyHidden.astro';
+import WhatsappIcon from '../ui/WhatsappIcon.astro';
 import { contactInfo } from '../../data/contact';
 import { buildPhoneHref, buildWhatsappHref } from '../../lib/utils/contact';
+import type { ButtonVariant } from '../ui/buttonStyles';
 
 interface Props {
   /** Mensaje precargado del chat. Por defecto, el genérico de lib/utils/contact.ts. */
   whatsappMessage?: string;
+  tone?: 'light' | 'dark';
 }
 
-const { whatsappMessage } = Astro.props as Props;
+const { whatsappMessage, tone = 'light' } = Astro.props as Props;
+
+const VARIANTS: Record<NonNullable<Props['tone']>, [ButtonVariant, ButtonVariant]> = {
+  light: ['signal', 'secondary'],
+  dark: ['signal', 'outline-dark'],
+};
+const [whatsappVariant, phoneVariant] = VARIANTS[tone];
 
 const phoneHref = buildPhoneHref();
 const whatsappHref = buildWhatsappHref(whatsappMessage);
 ---
 
-<div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+<div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
   <ButtonLink
     href={whatsappHref}
     target="_blank"
     rel="noopener noreferrer"
+    variant={whatsappVariant}
     size="lg"
-    class="w-full sm:w-auto"
+    class="w-full max-sm:px-3 max-sm:text-base sm:w-auto"
   >
+    <WhatsappIcon class="size-[1.15em] shrink-0" />
     Escríbenos por WhatsApp
     <VisuallyHidden>(abre en una pestaña nueva)</VisuallyHidden>
   </ButtonLink>
 
-  <ButtonLink
-    href={phoneHref}
-    variant="secondary"
-    size="md"
-    class="!bg-paper hover:!bg-paper-2 w-full sm:w-auto"
-  >
+  <ButtonLink href={phoneHref} variant={phoneVariant} size="md" class="w-full sm:w-auto">
     Llamar al {contactInfo.phone}
   </ButtonLink>
 </div>

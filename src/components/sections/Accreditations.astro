@@ -1,128 +1,266 @@
 ---
-/**
- * Bloque de acreditaciones del técnico (EPIC 4.1 — Checkpoint 4.1.15). Vive
- * entre "Preguntas frecuentes" y "Contacto" en home: es la última objeción
- * antes de escribir —quién entra a mi casa— y por eso se resuelve pegado a la
- * decisión, no arriba compitiendo con el Hero.
- *
- * Comparte el fondo `paper-2` con la sección Contacto que va debajo, de modo
- * que ambas forman una sola superficie: la franja se lee como el preámbulo del
- * CTA y no como una sexta sección de contenido. El `border-b` es el hairline
- * del sistema —el mismo primitivo con que Header y ServiceLayout separan— y
- * evita que el corte quede solo en el aire entre dos paddings del mismo color.
- *
- * HEADING (EPIC 5 — Checkpoint 5.6). El bloque era un <div> sin encabezado. La
- * intención era no inflarlo al peso de "Nuestros servicios", pero el efecto fue
- * el contrario del buscado: sin heading no aparecía en el esquema del documento
- * —quien navega por encabezados saltaba de "Preguntas frecuentes" a "¿Necesitas
- * ayuda con tu equipo?" sin pasar por aquí— y visualmente el bloque empezaba en
- * `ink-2`, es decir, el contenido que más confianza carga entraba en color
- * secundario. Ahora tiene h2, y con él vuelve a la navegación por encabezados.
- *
- * NOMBRE ACCESIBLE. El h2 por sí solo NO nombra al <section>: un heading
- * descendiente arregla la navegación por encabezados, pero HTML-AAM expone
- * <section> como landmark `region` únicamente si tiene accessible name, y ese
- * nombre solo llega por `aria-labelledby` o `aria-label`. Sin él, `as="section"`
- * seguiría siendo una región anónima que ningún lector de pantalla lista — el
- * problema que el <div> original evitaba declarando menos. Por eso el h2 lleva
- * `id` y la sección lo referencia con `aria-labelledby`: el nombre queda atado
- * al texto visible, se traduce con él y no puede desincronizarse de una copia.
- * Se descarta `aria-label`: duplicaría a mano el mismo texto que ya está en
- * pantalla. Se descarta `role="region"` explícito: es el rol implícito que el
- * <section> ya obtiene al tener nombre, y escribirlo sería redundante.
- *
- * El `id` es local y descriptivo (`accreditations-heading`), no una ruta: no lo
- * consume src/data/navigation.ts ni existe un ancla `/#acreditaciones`. Su único
- * lector es el `aria-labelledby` de tres líneas más abajo.
- *
- * El h2 se queda en `text-2xl` —el paso "h2" de tokens.css— mientras las cinco
- * secciones temáticas de home usan `text-3xl md:text-4xl`. Es la misma jerarquía
- * que se quería preservar, resuelta con la escala tipográfica en vez de con la
- * ausencia de encabezado: el bloque es encontrable sin pasar a ser una sexta
- * sección. Tampoco lleva <Badge> de eyebrow por el mismo motivo — ese rótulo sí
- * es exclusivo del patrón de las secciones temáticas.
- *
- * El h2 hace la atribución antes que nada: nombra al técnico como titular, y el
- * `intro` la repite en frase completa. El orden del bloque es atribución →
- * rótulos → atribución en negativo, de modo que ningún recorrido —leerlo entero,
- * escanear solo el titular, o saltar directo a los rótulos— deja al lector con
- * la idea de que la acreditada es la empresa.
- *
- * COMPOSICIÓN. El hero ya muestra una señal compacta con estos mismos datos: un
- * filete superior, un encuadre en `text-sm` y los dos rótulos en fila. Repetir
- * esa forma más grande habría sido la misma tarjeta dos veces. Aquí los rótulos
- * se apilan siempre —una fila por acreditación, con filete superior propio— y
- * leen como un registro, no como una tira. Apilar también resuelve el desktop:
- * antes los dos rótulos se agrupaban al extremo izquierdo de un contenedor de
- * 1152px y dejaban media sección vacía a la derecha; `max-w-narrow` acota el
- * registro a 720px y le da un ancho propio en vez de dos cajas o un vacío. El
- * `border-b` del <ul> lo cierra: cada fila aporta su filete superior, y sin el
- * de cierre la última quedaría abierta. Los filetes usan `hairline-strong`
- * ("guías / divisores marcados" en tokens.css) y no el `hairline` del índice de
- * cobertura: son dos filas, no catorce, y con el filete suave el registro se
- * perdía contra el fondo.
- *
- * Sin íconos —ni escudos, ni sellos, ni checks, ni la llama de
- * src/data/services.ts#reparacion-cocinas—: el vocabulario de insignias es justo
- * lo que esta franja debe evitar, y un ícono prestado del catálogo de servicios
- * mezclaría dos vocabularios distintos. Sin <Badge> por lo mismo.
- *
- * Los rótulos van en <ul>: son una colección, y la lista es lo que anuncia su
- * cantidad al lector de pantalla. `role="list"` explícito porque la preflight de
- * Tailwind aplica `list-style: none` a todo <ul> y Safari/VoiceOver dejan de
- * anunciarla — mismo tratamiento que el índice de Coverage.astro.
- *
- * La distinción la hacen el tamaño y el peso dentro de la familia de texto del
- * sitio. `text-lg` es el "cuerpo grande" de tokens.css —el mismo paso de escala
- * con que las secciones de home fijan su intro—, así que sube la presencia del
- * rótulo sin salirse del cuerpo. `font-medium` es el peso con que el sistema
- * enfatiza sin titular (Badge, tramo actual del breadcrumb); `font-semibold` y
- * `font-bold` están tomados por los headings —`text-lg font-bold` es
- * literalmente la receta del h3 de ServiceCard—, y usarlos aquí haría leer dos
- * rótulos como encabezados de una lista que no los tiene.
- *
- * Se probó la familia monoespaciada del sistema, que tokens.css reserva para
- * "datos técnicos, overlines, cifras (grabado de herramienta)". Revisada en
- * navegador leía como salida de consola: le restaba naturalidad justo a la
- * afirmación que debe sonar humana, porque habla de una persona y no de una
- * especificación. Su utilidad no se nombra aquí a propósito — Tailwind escanea
- * este archivo como texto plano, comentarios incluidos, y escribirla haría
- * emitir una regla CSS que ningún elemento usa.
- *
- * Sin JS, sin island, sin animación y sin datos estructurados: las
- * acreditaciones son contenido visible para personas. El nodo Organization al
- * que colgarían no existe todavía (ver src/lib/seo/services.ts), y este
- * proyecto no emite dato estructurado antes que su contraparte visible.
- */
-import Section from '../layout/Section.astro';
+/** V6.2: fotografía anclada al viewport, visible solo por la ventana de la sección.
+ * f053, nivelado a 1004×565. Sin interpolación, límites de recorrido ni zoom.
+ * Credenciales personales y denominaciones originales preservadas.
+ * Las placas de grafito mantienen el contraste sobre la foto. */
+import { Image } from 'astro:assets';
 import { technicianAccreditations, accreditationsContent } from '../../data/accreditations';
+import credPhoto from '../../assets/images/home/credenciales-foto.png';
+const plates = technicianAccreditations.map((label) => {
+  const match = label.match(/^(.*?)\s+(clase\s+\S+)$/i);
+  return { label, name: match?.[1] ?? label, grade: match?.[2] };
+});
 ---
 
-<Section
-  as="section"
-  background="paper-2"
-  spacing="sm"
-  class="border-hairline border-b"
-  aria-labelledby="accreditations-heading"
->
-  <div class="max-w-narrow flex flex-col gap-6">
-    <div>
-      <h2 id="accreditations-heading" class="text-ink text-2xl font-black tracking-tight">
-        {accreditationsContent.heading}
-      </h2>
-      <p class="text-ink-2 mt-3">{accreditationsContent.intro}</p>
+<section class="cred sheet" aria-labelledby="accreditations-heading" data-tone="dark" data-cred>
+  <div class="cred__background" aria-hidden="true">
+    <div class="cred__screen">
+      <Image
+        src={credPhoto}
+        alt=""
+        widths={[640, 1004]}
+        sizes="100vw"
+        format="webp"
+        loading="lazy"
+        class="cred__photo"
+      />
     </div>
+  </div>
+  <div class="cred__shade" aria-hidden="true"></div>
 
-    <ul role="list" class="border-hairline-strong flex flex-col border-b">
+  <div class="cred__inner page">
+    <header class="cred__heading">
+      <div>
+        <h2
+          id="accreditations-heading"
+          class="type-display text-title"
+          data-reveal="title"
+          style="--reveal-order: 1"
+        >
+          {accreditationsContent.heading}
+        </h2>
+      </div>
+      <p class="text-ink-on-dark text-lead cred__intro">
+        {accreditationsContent.intro}
+      </p>
+    </header>
+
+    <ul class="cred__credentials" role="list">
       {
-        technicianAccreditations.map((accreditation) => (
-          <li class="border-hairline-strong text-ink border-t py-3 text-lg font-medium">
-            {accreditation}
+        plates.map((plate) => (
+          <li class="cred__credential">
+            {[18, -42, 70, 4].map((turn, corner) => (
+              <span
+                class={`screw screw-dark cred__screw cred__screw--${corner}`}
+                style={`--screw-turn:${turn}deg`}
+                aria-hidden="true"
+              />
+            ))}
+            <span class="sr-only">{plate.label}</span>
+            <span class="type-display cred__grade" aria-hidden="true">
+              {plate.grade?.replace(/^clase/i, 'Clase')}
+            </span>
+            <span class="cred__name" aria-hidden="true">
+              {plate.name}
+            </span>
+            <span class="type-caption cred__personal" aria-hidden="true">
+              Acreditación personal
+            </span>
           </li>
         ))
       }
     </ul>
 
-    <p class="text-ink-2 max-w-prose text-sm">{accreditationsContent.note}</p>
+    <p class="cred__foot">{accreditationsContent.note}</p>
   </div>
-</Section>
+</section>
+
+<style>
+  .cred {
+    isolation: isolate;
+    overflow: hidden;
+    background: var(--color-stage);
+    color: var(--color-ink-on-dark);
+  }
+  .cred__background {
+    position: absolute;
+    z-index: -2;
+    inset: 0;
+  }
+  /* El recorte pertenece a la sección; la fotografía permanece inmóvil en
+     el viewport. No se anima su posición ni su escala durante el scroll. */
+  @media (prefers-reduced-motion: no-preference) {
+    .cred[data-cred-depth] {
+      clip-path: inset(0 round var(--sheet-r) var(--sheet-r) 0 0);
+    }
+    .cred[data-cred-depth] .cred__background {
+      position: fixed;
+      inset: 0;
+    }
+  }
+  .cred__screen {
+    position: absolute;
+    inset: 0;
+  }
+  .cred__photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  /* Velo continuo: integra la fuente limitada sin fingir detalle adicional. */
+  .cred__shade {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background:
+      linear-gradient(90deg, rgb(11 13 12 / 0.84), rgb(11 13 12 / 0.57)),
+      linear-gradient(0deg, rgb(11 13 12 / 0.78), transparent 60%);
+  }
+  .cred__inner {
+    display: grid;
+    min-height: min(95svh, 64rem);
+    align-content: space-between;
+    gap: clamp(3rem, 2rem + 5vw, 7rem);
+    padding-block: var(--section-y) clamp(2.5rem, 2rem + 2vw, 4rem);
+  }
+  .cred__heading {
+    display: grid;
+    gap: 1.5rem var(--composition-gap);
+  }
+  .cred__heading h2 {
+    max-width: 14ch;
+  }
+  .cred__intro {
+    max-width: 30rem;
+  }
+  .cred__credentials {
+    display: grid;
+    gap: 2.5rem var(--composition-gap);
+  }
+  /* Placa de grafito: borde biselado (luz arriba), filete interior grabado
+     y cuatro tornillos. Opaca al 88 %: la fotografía se intuye, el texto no
+     depende de ella. */
+  .cred__credential {
+    --screw-in: clamp(0.7rem, 0.5rem + 0.6vw, 1.25rem);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: clamp(2.25rem, 1.25rem + 2.4vw, 3.5rem);
+    border-radius: var(--radius-panel);
+    background: linear-gradient(
+      170deg,
+      rgb(30 35 32 / 0.9),
+      rgb(20 24 22 / 0.88) 60%,
+      rgb(11 13 12 / 0.9)
+    );
+    box-shadow:
+      inset 0 1px 0 rgb(243 245 244 / 0.16),
+      inset 0 0 0 1px rgb(243 245 244 / 0.08),
+      0 30px 60px -30px rgb(0 0 0 / 0.7);
+  }
+  .cred__credential::after {
+    content: '';
+    position: absolute;
+    inset: calc(var(--screw-in) * 2.4);
+    border: 1px solid rgb(243 245 244 / 0.1);
+    border-radius: var(--radius-md);
+    pointer-events: none;
+  }
+  .cred__screw {
+    --screw-size: clamp(0.7rem, 0.55rem + 0.35vw, 1rem);
+  }
+  .cred__screw--0 {
+    top: var(--screw-in);
+    left: var(--screw-in);
+  }
+  .cred__screw--1 {
+    top: var(--screw-in);
+    right: var(--screw-in);
+  }
+  .cred__screw--2 {
+    bottom: var(--screw-in);
+    left: var(--screw-in);
+  }
+  .cred__screw--3 {
+    right: var(--screw-in);
+    bottom: var(--screw-in);
+  }
+  .cred__grade {
+    position: relative;
+    font-size: clamp(2.75rem, 7.5vw, 9rem);
+    line-height: 1;
+    color: var(--color-brand-on-dark);
+    white-space: nowrap;
+    text-shadow: 0 0.04em 0.6em rgb(11 13 12 / 0.55);
+  }
+  .cred__name {
+    margin-top: 0.9rem;
+    font-size: var(--text-subtitle);
+    font-weight: 600;
+    font-stretch: 112%;
+    line-height: 1.15;
+  }
+  .cred__personal {
+    margin-top: 0.75rem;
+    color: var(--color-ink-on-dark);
+  }
+  .cred__foot {
+    max-width: 60ch;
+    padding-top: 1.5rem;
+    border-top: 1px solid rgb(243 245 244 / 0.26);
+  }
+  @media (min-width: 48rem) {
+    .cred__credentials {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 64rem) {
+    .cred__heading {
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+      align-items: end;
+    }
+    .cred__intro {
+      justify-self: end;
+    }
+    .cred__foot {
+      max-width: none;
+    }
+  }
+  @media (max-width: 47.999rem) {
+    .cred__inner {
+      min-height: 0;
+    }
+    .cred__shade {
+      background: rgb(11 13 12 / 0.62);
+    }
+  }
+</style>
+
+<script>
+  import { motionAllowed } from '../motion/scrollFrame';
+
+  const section = document.querySelector<HTMLElement>('[data-cred]');
+  if (section) {
+    let nearby = false;
+    const sync = () => {
+      section.toggleAttribute('data-cred-depth', nearby && motionAllowed());
+    };
+    // Activación fuera de pantalla: evita cambiar de encuadre a la vista y
+    // conserva la carga diferida. El movimiento lo resuelve CSS, sin rAF.
+    new IntersectionObserver(
+      ([entry]) => {
+        nearby = entry.isIntersecting;
+        sync();
+      },
+      { rootMargin: '40% 0px' }
+    ).observe(section);
+    matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', sync);
+    // El modo de ahorro de datos puede cambiar durante la sesión.
+    new MutationObserver(sync).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-motion'],
+    });
+  }
+</script>

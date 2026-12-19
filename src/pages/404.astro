@@ -1,0 +1,24 @@
+---
+import { buildCanonicalUrl } from '../lib/seo/page';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ButtonLink from '../components/ui/ButtonLink.astro';
+---
+
+<BaseLayout
+  title="Página no encontrada"
+  description="Vuelve al inicio o busca el servicio técnico que necesitas en Sertecline."
+  canonical={buildCanonicalUrl('/404.html', Astro.site)}
+  noindex
+>
+  <section class="page py-[var(--section-y)]">
+    <p class="type-label text-ink-2">Error 404</p>
+    <h1 class="type-display text-title mt-5">Página no encontrada</h1>
+    <p class="text-lead text-ink-2 mt-6">
+      Revisa el enlace o busca tu equipo en nuestros servicios.
+    </p>
+    <div class="mt-8 flex flex-wrap gap-3">
+      <ButtonLink href="/#servicios" variant="signal">Ver servicios</ButtonLink>
+      <ButtonLink href="/" variant="secondary">Volver al inicio</ButtonLink>
+    </div>
+  </section>
+</BaseLayout>

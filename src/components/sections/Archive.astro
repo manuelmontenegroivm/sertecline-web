@@ -1,0 +1,489 @@
+---
+/**
+ * Archivo fotográfico de home (Signature V6.1): galería editorial de material
+ * REAL. El texto es el de src/data/homeStory.ts.
+ *
+ * V6.1 · MÁS PRESENCIA, MENOS VACÍO. La versión anterior repartía cuatro
+ * piezas en una retícula de doce columnas con desfases, y en pantallas grandes
+ * quedaba dispersa. Ahora son dos filas JUSTIFICADAS —de borde a borde de la
+ * retícula, sin huecos— donde el ancho de cada pieza sale de su formato real:
+ *
+ *   Fila 1 · Cocinas (P07, la única horizontal: pieza mayor) + Gas (P03).
+ *   Fila 2 · Instalación (video en una toma) + Resultado (el "antes" del caso
+ *            publicado, rotulado) + el acceso al portafolio.
+ *
+ * Las dos filas comparten la misma división, así que las piezas verticales
+ * miden lo mismo arriba y abajo. El rótulo y el titular de cada pieza van
+ * SOBRE la fotografía (con un velo inferior); la frase y el crédito, debajo.
+ * Nada se recorta ni se deforma: cada marco tiene la proporción del original.
+ * El video (432 px reales) tiene tope de ampliación propio.
+ *
+ * Cada pieza es un equipo distinto (regla de veracidad de photoCatalog.ts).
+ *
+ * Movimiento: cada fotografía se descubre como un visor al entrar en pantalla
+ * (data-reveal) y la segunda fila se desplaza a un ritmo distinto de la
+ * primera (data-depth). Sin JS o con reduced motion: la galería completa,
+ * quieta.
+ */
+import { Image } from 'astro:assets';
+import LoopVideo from '../media/LoopVideo.astro';
+import TechIcon from '../ui/TechIcon.astro';
+import { homeStoryContent as content } from '../../data/homeStory';
+import { featuredWorkContent } from '../../data/featuredWork';
+import { ARCHIVE, PHOTOS } from '../media/photoCatalog';
+import { CASES_INDEX_PATH, getPublishedCaseById, getPublishedCases } from '../../lib/content/cases';
+import paseoPoster from '../../assets/images/home/paseo-poster.png';
+
+const entry = await getPublishedCaseById(featuredWorkContent.caseId);
+const before = entry?.data.evidence.before;
+const scene = (id: string) => {
+  const found = content.scenes.find((item) => item.id === id);
+  if (!found) throw new Error(`Unknown archive scene: ${id}`);
+  return found;
+};
+const cocinas = scene('escena-cocinas');
+const gas = scene('escena-gas');
+const instalacion = scene('escena-instalacion');
+const resultado = scene('escena-resultado');
+// Recuento real de lo que muestra /trabajos/ (misma derivación que esa página).
+const caseCount = (await getPublishedCases()).length;
+---
+
+<section id="archivo" class="arch" aria-labelledby="archive-title" data-depth>
+  <div class="page arch__inner">
+    <header class="arch__heading">
+      <div>
+        <h2
+          id="archive-title"
+          class="type-display text-title"
+          data-reveal="title"
+          style="--reveal-order: 1"
+        >
+          {content.heading}
+        </h2>
+      </div>
+      <div class="arch__lede">
+        <p class="text-ink-2 text-lead">{content.note}</p>
+        <a href="#trabajos" class="arch__skip">
+          {content.skipLabel}<span aria-hidden="true">↓</span>
+        </a>
+      </div>
+    </header>
+
+    <div class="arch__rows">
+      <div class="arch__row arch__row--lead">
+        <article class="arch__tile" aria-labelledby={`${cocinas.id}-title`}>
+          <figure class="arch__figure">
+            <div class="arch__frame" style="aspect-ratio: 4 / 3" data-reveal="visor">
+              <Image
+                src={PHOTOS.encimeraAcero.src}
+                alt={PHOTOS.encimeraAcero.alt}
+                widths={[480, 720, 960, 1280]}
+                sizes="(min-width: 64rem) 68vw, calc(100vw - 2rem)"
+                format="webp"
+                loading="lazy"
+                class="arch__media"
+              />
+              <div class="arch__over">
+                <h3 id={`${cocinas.id}-title`} class="type-display arch__title">
+                  {cocinas.heading}
+                </h3>
+              </div>
+            </div>
+            <figcaption class="arch__credit">{cocinas.credit}</figcaption>
+          </figure>
+          <p class="arch__body">{cocinas.body}</p>
+        </article>
+
+        <article class="arch__tile arch__tile--portrait" aria-labelledby={`${gas.id}-title`}>
+          <figure class="arch__figure">
+            <div
+              class="arch__frame"
+              style="aspect-ratio: 9 / 16; --reveal-order: 1"
+              data-reveal="visor"
+            >
+              <Image
+                src={PHOTOS.cocinaDomicilio.src}
+                alt={PHOTOS.cocinaDomicilio.alt}
+                widths={[360, 540, 720]}
+                sizes="(min-width: 64rem) 30vw, 78vw"
+                format="webp"
+                loading="lazy"
+                class="arch__media"
+              />
+              <div class="arch__over">
+                <h3 id={`${gas.id}-title`} class="type-display arch__title">{gas.heading}</h3>
+              </div>
+            </div>
+            <figcaption class="arch__credit">{gas.credit}</figcaption>
+          </figure>
+          <p class="arch__body">{gas.body}</p>
+        </article>
+      </div>
+
+      <div class="arch__row arch__row--second">
+        <article
+          class="arch__tile arch__tile--portrait arch__tile--video"
+          aria-labelledby={`${instalacion.id}-title`}
+        >
+          <figure class="arch__figure">
+            <div
+              class="arch__frame arch__frame--video"
+              style="aspect-ratio: 9 / 16"
+              data-reveal="visor"
+            >
+              <div class="arch__screen">
+                <LoopVideo
+                  poster={paseoPoster}
+                  alt="Cocina a gas instalada, con sus quemadores encendidos: inicio de una toma que recorre su conexión de gas en la pared."
+                  src="/media/story/sertecline-paseo.mp4"
+                  widths={[432]}
+                  sizes="(min-width: 64rem) 30vw, 78vw"
+                />
+              </div>
+              <div class="arch__over arch__over--knob">
+                <h3 id={`${instalacion.id}-title`} class="type-display arch__title">
+                  {instalacion.heading}
+                </h3>
+              </div>
+            </div>
+            <figcaption class="arch__credit">{instalacion.credit}</figcaption>
+          </figure>
+          <p class="arch__body">{instalacion.body}</p>
+        </article>
+
+        {
+          entry && before && (
+            <article
+              class="arch__tile arch__tile--portrait"
+              aria-labelledby={`${resultado.id}-title`}
+            >
+              <figure class="arch__figure">
+                <div
+                  class="arch__frame"
+                  style="aspect-ratio: 9 / 16; --reveal-order: 1"
+                  data-reveal="visor"
+                >
+                  <Image
+                    src={before}
+                    alt={
+                      entry.data.evidence.beforeAlt ??
+                      `${entry.data.title} — antes (caso publicado)`
+                    }
+                    widths={[360, 540, 720]}
+                    sizes="(min-width: 64rem) 30vw, 78vw"
+                    format="webp"
+                    loading="lazy"
+                    class="arch__media"
+                  />
+                  <span class="arch__chip">{content.beforeChip}</span>
+                  <div class="arch__over">
+                    <h3 id={`${resultado.id}-title`} class="type-display arch__title">
+                      {resultado.heading}
+                    </h3>
+                  </div>
+                </div>
+                <figcaption class="arch__credit">{resultado.credit}</figcaption>
+              </figure>
+              <p class="arch__body">{resultado.body}</p>
+              <a href="#trabajos" class="arch__skip">
+                {content.resultLinkLabel}
+                <span aria-hidden="true">↓</span>
+              </a>
+            </article>
+          )
+        }
+
+        <a href={CASES_INDEX_PATH} class="arch__all">
+          <span class="arch__all-top">
+            <span class="type-label">Portafolio</span>
+            <span class="arch__all-go" aria-hidden="true">
+              <TechIcon name="flecha" class="size-6" />
+            </span>
+          </span>
+          <span class="arch__all-counts" aria-hidden="true">
+            <span><b class="type-display">{caseCount}</b> {caseCount === 1 ? 'caso' : 'casos'}</span
+            >
+            <span><b class="type-display">{ARCHIVE.length}</b> fotografías</span>
+          </span>
+          <span class="type-display arch__all-title">Ver todos los trabajos realizados</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .arch {
+    background: var(--color-paper-2);
+    color: var(--color-ink);
+    overflow: clip;
+  }
+  .arch__inner {
+    padding-block: var(--section-y);
+  }
+  .arch__heading {
+    display: grid;
+    gap: 1.5rem var(--composition-gap);
+  }
+  .arch__heading h2 {
+    max-width: 16ch;
+  }
+  .arch__lede {
+    max-width: 34rem;
+  }
+  .arch__skip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 2.75rem;
+    margin-top: 0.5rem;
+    color: var(--color-brand-ink);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.35em;
+  }
+  .arch__skip:hover {
+    color: var(--color-ink);
+  }
+
+  .arch__rows {
+    --arch-gap: clamp(0.75rem, 0.5rem + 1vw, 1.5rem);
+    display: grid;
+    gap: clamp(2.5rem, 2rem + 2vw, 4rem);
+    margin-top: clamp(2.25rem, 1.5rem + 3vw, 5rem);
+  }
+  .arch__row {
+    display: grid;
+    gap: clamp(2.5rem, 2rem + 2vw, 4rem) var(--arch-gap);
+  }
+  .arch__tile {
+    min-width: 0;
+  }
+  .arch__figure {
+    margin: 0;
+  }
+  .arch__frame {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius-photo);
+    background: var(--color-steel);
+  }
+  .arch__frame--video {
+    background: var(--color-stage);
+  }
+  .arch__screen {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 100%;
+    translate: -50% -50%;
+    aspect-ratio: 9 / 16;
+    overflow: hidden;
+    border-radius: var(--radius-sm);
+  }
+  .arch__media {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  /* Rótulo y titular sobre la fotografía, con un velo que solo oscurece el pie. */
+  .arch__over {
+    position: absolute;
+    inset: auto 0 0;
+    padding: clamp(3.5rem, 12%, 7rem) clamp(1rem, 0.6rem + 1.2vw, 1.75rem)
+      clamp(1rem, 0.6rem + 1.2vw, 1.75rem);
+    background: linear-gradient(
+      to top,
+      rgb(11 13 12 / 0.92),
+      rgb(11 13 12 / 0.72) 62%,
+      transparent
+    );
+    color: var(--color-ink-on-dark);
+    pointer-events: none;
+  }
+  /* En el video, el mando de pausa queda libre abajo a la derecha. */
+  .arch__over--knob {
+    padding-right: 5.25rem;
+  }
+  .arch__title {
+    max-width: 16ch;
+    text-wrap: balance;
+    font-size: var(--text-subtitle);
+    line-height: 1.08;
+  }
+  .arch__chip {
+    position: absolute;
+    top: 0.8rem;
+    left: 0.8rem;
+    padding: 0.45rem 0.85rem;
+    border-radius: var(--radius-full);
+    background: rgb(11 13 12 / 0.78);
+    color: var(--color-ink-on-dark);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  .arch__credit {
+    text-wrap: pretty;
+    margin-top: 0.7rem;
+    color: var(--color-ink-2);
+    font-size: var(--text-xs);
+    line-height: 1.4;
+  }
+  .arch__body {
+    max-width: 42ch;
+    margin-top: 0.6rem;
+    color: var(--color-ink);
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+
+  /* Acceso al portafolio: un panel de acero con el recuento real. */
+  .arch__all {
+    display: flex;
+    min-height: 16rem;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 2rem;
+    padding: clamp(1.25rem, 1rem + 1vw, 2rem);
+    border-radius: var(--radius-panel);
+    background: var(--color-paper);
+    color: var(--color-ink);
+    transition:
+      background-color var(--duration-slow) var(--ease-out),
+      color var(--duration-slow) var(--ease-out);
+  }
+  .arch__all-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .arch__all-go {
+    display: grid;
+    width: 3.25rem;
+    height: 3.25rem;
+    flex: none;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--color-brand-action);
+    color: var(--color-paper-2);
+    transition:
+      rotate var(--duration-slower) var(--ease-cinema),
+      background-color var(--duration-slow) var(--ease-out),
+      color var(--duration-slow) var(--ease-out);
+  }
+  .arch__all-counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem clamp(1.5rem, 3vw, 3rem);
+    margin-top: auto;
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+  .arch__all-counts span {
+    display: flex;
+    flex-direction: column;
+  }
+  .arch__all-counts b {
+    font-size: clamp(2.5rem, 1.75rem + 3vw, 5rem);
+    line-height: 1;
+    color: var(--color-brand-ink);
+    font-variant-numeric: tabular-nums;
+    transition: color var(--duration-slow) var(--ease-out);
+  }
+  .arch__all-title {
+    max-width: 13ch;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--color-hairline-strong);
+    font-size: var(--text-editorial);
+    line-height: var(--text-editorial--line-height);
+    transition: border-color var(--duration-slow) var(--ease-out);
+  }
+  .arch__all:hover,
+  .arch__all:focus-visible {
+    background: var(--color-brand-action);
+    color: var(--color-paper-2);
+  }
+  .arch__all:hover b,
+  .arch__all:focus-visible b {
+    color: var(--color-paper-2);
+  }
+  .arch__all:hover .arch__all-title,
+  .arch__all:focus-visible .arch__all-title {
+    border-top-color: rgb(11 13 12 / 0.35);
+  }
+  .arch__all:hover .arch__all-go,
+  .arch__all:focus-visible .arch__all-go {
+    background: var(--color-paper-2);
+    color: var(--color-brand-ink);
+    rotate: -45deg;
+  }
+
+  .arch__all:hover :global(.type-label)::before,
+  .arch__all:focus-visible :global(.type-label)::before {
+    background: var(--color-paper-2);
+  }
+
+  /* Teléfono y tablet: las piezas verticales alternan de lado. */
+  @media (max-width: 63.999rem) {
+    .arch__tile--portrait {
+      width: min(82%, 26rem);
+    }
+    .arch__tile--video {
+      justify-self: end;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .arch__heading {
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+      align-items: end;
+    }
+    .arch__lede {
+      justify-self: end;
+    }
+    /* Filas justificadas: cada columna mide lo que su formato (4:3 = 1,3333;
+       9:16 = 0,5625). Las dos filas suman lo mismo, así que las piezas
+       verticales de arriba y de abajo tienen el mismo ancho. */
+    .arch__row {
+      align-items: start;
+    }
+    .arch__row--lead {
+      grid-template-columns: minmax(0, 1.3333fr) minmax(0, 0.5625fr);
+    }
+    .arch__row--second {
+      grid-template-columns: minmax(0, 0.5625fr) minmax(0, 0.5625fr) minmax(0, 0.7708fr);
+    }
+    /* El video mide 432 px reales: no pasa de 1,3× (562 px). V7: el marco
+       ocupa su columna como las fotografías vecinas —la fila queda alineada en
+       ultrawide— y, cuando la columna supera ese tope, el video se centra con
+       un paspartú de grafito en vez de estirarse. */
+    .arch__screen {
+      width: min(100%, 562px);
+    }
+    /* El panel mide lo mismo que las fotografías vecinas: su proporción es la
+       de su columna (0,7708) sobre el alto de un marco 9:16. */
+    .arch__all {
+      min-height: 0;
+      aspect-ratio: 0.7708;
+    }
+    /* Profundidad: la segunda fila va a otro ritmo (--depth va de -1 a 1). */
+    :global([data-motion='full']) .arch__row--second {
+      translate: 0 calc(var(--depth, 0) * 2.25rem);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .arch__all,
+    .arch__all-go,
+    .arch__all b,
+    .arch__all-title {
+      transition: none;
+    }
+  }
+</style>

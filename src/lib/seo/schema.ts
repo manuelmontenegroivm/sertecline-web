@@ -32,7 +32,7 @@ export interface OrganizationSchemaInput {
   description: string;
   /** Tal como se muestra al lector; esta capa no lo normaliza. */
   telephone: string;
-  areaServed: string;
+  areaServed: readonly string[];
   /** URL absoluta del archivo de logo. */
   logo: string;
 }

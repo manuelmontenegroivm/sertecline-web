@@ -21,7 +21,7 @@ const isCurrent = isCurrentNavItem(Astro.url.pathname, item.href);
 <a
   href={item.href}
   aria-current={isCurrent ? 'page' : undefined}
-  class="text-ink-2 hover:text-ink aria-[current=page]:text-brand-ink text-sm font-medium transition-colors [transition-duration:var(--duration-fast)]"
+  class="text-ink hover:text-brand-ink aria-[current=page]:text-brand-ink after:bg-brand relative inline-flex min-h-11 items-center text-base font-medium transition-colors [transition-duration:var(--duration-fast)] after:absolute after:inset-x-0 after:bottom-1.5 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:transition-transform after:[transition-duration:var(--duration-slow)] after:[transition-timing-function:var(--ease-cinema)] hover:after:scale-x-100 focus-visible:after:scale-x-100 aria-[current=page]:after:scale-x-100 motion-reduce:after:transition-none"
 >
   {item.label}
 </a>

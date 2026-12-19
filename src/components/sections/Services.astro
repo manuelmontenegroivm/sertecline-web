@@ -1,25 +1,81 @@
 ---
-import Section from '../layout/Section.astro';
-
+/**
+ * «Nuestros servicios» (Signature V6): seis frentes de equipo sobre una
+ * bandeja de acero. Tarjetas con pictograma grande, sin fotografías.
+ * 1 columna en teléfono, 2 en tablet, 3 en escritorio y las seis en una sola
+ * fila cuando la pantalla es muy ancha.
+ */
 import ServiceCard from '../services/ServiceCard.astro';
 import { getFeaturedServiceCards } from '../../lib/content/services';
 import { servicesSectionContent } from '../../data/servicesSection';
-
-const serviceCards = await getFeaturedServiceCards();
+const cards = await getFeaturedServiceCards();
 ---
 
-<Section as="section" id="servicios" background="paper" spacing="md" class="scroll-mt-24">
-  <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-16">
-    <div class="max-w-prose">
-      <p class="text-ink-2 text-sm">{servicesSectionContent.eyebrow}</p>
-      <h2 class="text-ink text-editorial mt-4 font-extrabold tracking-tight">
-        {servicesSectionContent.heading}
-      </h2>
-      <p class="text-ink-2 mt-4 text-lg">{servicesSectionContent.intro}</p>
-    </div>
-
-    <div class="border-hairline flex flex-col border-b">
-      {serviceCards.map(({ service, href }) => <ServiceCard service={service} href={href} />)}
+<section id="servicios" class="services" aria-labelledby="services-title">
+  <div class="page services__inner">
+    <header class="services__heading">
+      <div>
+        <p class="type-label text-ink-2">{servicesSectionContent.eyebrow}</p>
+        <h2
+          id="services-title"
+          class="type-display text-title mt-5"
+          data-reveal="title"
+          style="--reveal-order: 1"
+        >
+          {servicesSectionContent.heading}
+        </h2>
+      </div>
+      <p class="text-ink-2 text-lead services__intro">
+        {servicesSectionContent.intro}
+      </p>
+    </header>
+    <div class="services__grid">
+      {cards.map(({ service, href }) => <ServiceCard service={service} href={href} />)}
     </div>
   </div>
-</Section>
+</section>
+
+<style>
+  .services {
+    background: var(--color-paper);
+    color: var(--color-ink);
+  }
+  .services__inner {
+    padding-block: var(--section-y);
+  }
+  .services__heading {
+    display: grid;
+    gap: 1.5rem var(--composition-gap);
+  }
+  .services__intro {
+    max-width: 38rem;
+    text-wrap: pretty;
+  }
+  .services__grid {
+    display: grid;
+    gap: clamp(0.625rem, 0.4rem + 0.8vw, 1.25rem);
+    margin-top: clamp(2.25rem, 1.5rem + 3vw, 5rem);
+  }
+  @media (min-width: 40rem) {
+    .services__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 64rem) {
+    .services__heading {
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+      align-items: end;
+    }
+    .services__intro {
+      justify-self: end;
+    }
+    .services__grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 125rem) {
+    .services__grid {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+  }
+</style>

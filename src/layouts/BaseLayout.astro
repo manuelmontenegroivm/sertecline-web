@@ -13,6 +13,8 @@ import { siteConfig } from '../config/site';
 import { seoDefaults } from '../config/seo';
 import Header from '../components/layout/Header.astro';
 import Footer from '../components/layout/Footer.astro';
+import MotionRuntime from '../components/motion/MotionRuntime.astro';
+import WhatsappFloat from '../components/contact/WhatsappFloat.astro';
 
 interface Props {
   /** Título de página (sin el sufijo " | Sertecline", se agrega automáticamente). */
@@ -89,21 +91,54 @@ const ogLocale = seoDefaults.locale.replace('-', '_');
         como comentario HTML porque explica el código, no el documento: así no
         viaja en las nueve páginas servidas. */
     }
-    <link rel="preload" href="/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin />
+    {
+      /* V6: una sola familia (Archivo variable, ancho + peso) y un solo
+        archivo para todo el sitio: una sola precarga, en todas las páginas. */
+    }
+    <link
+      rel="preload"
+      href="/fonts/archivo-es-wdth-wght.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+
+    {
+      /* Creative Rebuild 2026: decide ANTES del primer pintado si la página
+        puede moverse. Sin JavaScript o con prefers-reduced-motion el atributo
+        no existe y todo el contenido queda visible y estático (ver brand.css).
+        Inline porque un módulo diferido llegaría después del pintado y el
+        contenido parpadearía. */
+    }
+    <script is:inline>
+      const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+      const motionConnection = navigator.connection;
+      const syncMotionPreference = () => {
+        if (!motionPreference.matches && !motionConnection?.saveData)
+          document.documentElement.dataset.motion = 'full';
+        else delete document.documentElement.dataset.motion;
+      };
+      syncMotionPreference();
+      motionPreference.addEventListener('change', syncMotionPreference);
+      motionConnection?.addEventListener('change', syncMotionPreference);
+    </script>
 
     <slot name="head" />
   </head>
   <body>
     <a
       href="#main-content"
-      class="border-hairline bg-paper text-ink fixed top-4 left-4 z-[var(--z-tooltip)] -translate-y-full rounded-md border px-4 py-2 text-sm font-medium opacity-0 shadow-md transition [transition-duration:var(--duration-base)] [transition-timing-function:var(--ease-out)] focus:translate-y-0 focus:opacity-100"
+      class="border-hairline bg-paper-2 text-ink fixed top-4 left-4 z-[var(--z-tooltip)] -translate-y-full rounded-md border px-4 py-2 text-sm font-medium opacity-0 shadow-md transition [transition-duration:var(--duration-base)] [transition-timing-function:var(--ease-out)] focus:translate-y-0 focus:opacity-100"
     >
       Saltar al contenido
     </a>
     <Header />
     <main id="main-content" tabindex="-1">
       <slot />
+      <WhatsappFloat />
     </main>
     <Footer />
+    {/* V6: revelados, profundidad y predecodificación compartidos. */}
+    <MotionRuntime />
   </body>
 </html>

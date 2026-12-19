@@ -1,83 +1,381 @@
 ---
-import Section from '../layout/Section.astro';
-import EditorialSplit from '../layout/EditorialSplit.astro';
-import TechnicalNote from '../ui/TechnicalNote.astro';
-import CaseResultImage from '../cases/CaseResultImage.astro';
-import { getPublishedCaseById } from '../../lib/content/cases';
-import { featuredWorkContent } from '../../data/featuredWork';
+/**
+ * Hero (Signature V6 «Línea blanca»).
+ *
+ * Un afiche tipográfico sobre esmalte: el titular validado, en la voz
+ * expandida del logotipo, ocupa el ancho de la retícula. Debajo, el texto y
+ * las acciones a la izquierda y, a la derecha, un VISOR —como el vidrio de un
+ * horno— con video real de quemadores encendidos en la oscuridad.
+ *
+ * ESCALA REAL. El video mide 832×464 px; el visor nunca supera --media-hero
+ * (≈1,2×). En pantallas muy anchas crece la tipografía y la retícula, no el
+ * video: nada se pixela por llenar.
+ *
+ * MOVIMIENTO. (1) Entrada: las líneas del titular suben desde su caja y el
+ * visor se abre desde el centro (CSS, sin JavaScript; solo con
+ * data-motion="full"). (2) Scroll: las líneas se desplazan en sentidos
+ * opuestos y el visor termina de asentarse (--hero-p, 0→1). (3) El mando del
+ * visor —una perilla con su escala— pausa y reanuda el video (LoopVideo).
+ *
+ * HTML PRIMERO. Sin JavaScript, con reduced motion, Save-Data o 2G: el cuadro
+ * fijo del video (póster) y todo el contenido, sin descargar el MP4.
+ */
 import ButtonLink from '../ui/ButtonLink.astro';
 import VisuallyHidden from '../ui/VisuallyHidden.astro';
+import WhatsappIcon from '../ui/WhatsappIcon.astro';
+import TechIcon from '../ui/TechIcon.astro';
+import LoopVideo from '../media/LoopVideo.astro';
 import { heroContent } from '../../data/hero';
 import { technicianAccreditations } from '../../data/accreditations';
 import { buildWhatsappHref } from '../../lib/utils/contact';
+import poster from '../../assets/images/hero/hero-llamas-poster.png';
 
-// CP 9.2: temporary approved evidence; the final hero asset belongs to CP 9.3.
-const referenceCase = await getPublishedCaseById(featuredWorkContent.caseId);
-const whatsappHref = buildWhatsappHref();
+const [lead, main, place] = heroContent.title;
+const accreditationIcon = (label: string) => (/gas/i.test(label) ? 'gas' : 'electricidad');
 ---
 
-<Section as="section" background="paper" spacing="sm">
-  <EditorialSplit>
-    <div class="flex flex-col items-start gap-6">
-      <p class="text-brand-ink text-sm font-semibold">{heroContent.badge}</p>
+<section class="hero" aria-labelledby="hero-title" data-hero>
+  <div class="hero__inner page">
+    <p class="type-label hero__badge">{heroContent.badge}</p>
+    <h1 id="hero-title" class="type-display hero__title">
+      {
+        /* El espacio entre líneas es contenido, no formato: los <span> son
+           bloques solo en pantalla y el texto debe leerse «… de línea blanca …». */
+      }
+      <span class="hero__line hero__line--lead"><span>{lead}</span></span>{' '}
+      <span class="hero__line hero__line--main"><span>{main}</span></span>{' '}
+      <span class="hero__line hero__line--place"><span>{place}</span></span>
+    </h1>
 
-      <h1
-        class="text-ink max-w-narrow text-display leading-[1.05] font-black tracking-tighter text-balance"
-      >
-        {heroContent.title}
-      </h1>
-
-      <p class="text-ink-2 max-w-prose text-lg">
-        {heroContent.subtitle}
-      </p>
-
-      <div
-        class="flex w-full flex-col items-start gap-3 sm:w-auto sm:flex-row sm:items-center sm:gap-4"
-      >
-        <ButtonLink
-          href={whatsappHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          variant="primary"
-          size="lg"
-          class="w-full sm:w-auto"
-        >
-          {heroContent.primaryCtaLabel}
-          <VisuallyHidden>(abre en una pestaña nueva)</VisuallyHidden>
-        </ButtonLink>
-        <ButtonLink href="#servicios" variant="outline" size="md">
-          {heroContent.secondaryCtaLabel}
-        </ButtonLink>
+    <div class="hero__grid">
+      <div class="hero__copy">
+        <div class="hero__lede">
+          <p class="hero__description">{heroContent.subtitle}</p>
+          <div class="hero__actions" data-contact-zone>
+            <ButtonLink
+              href={buildWhatsappHref()}
+              target="_blank"
+              rel="noopener noreferrer"
+              variant="signal"
+              class="max-sm:px-4 max-sm:text-base"
+              size="lg"
+            >
+              <WhatsappIcon class="size-[1.15em]" />{heroContent.primaryCtaLabel}<VisuallyHidden
+                >(abre en una pestaña nueva)</VisuallyHidden
+              >
+            </ButtonLink>
+            <a href="/trabajos/" class="hero__secondary">
+              {heroContent.secondaryCtaLabel}<TechIcon name="flecha" class="size-5" />
+            </a>
+          </div>
+        </div>
+        <div class="hero__trust">
+          <p class="type-caption hero__trust-note">{heroContent.trustNote}</p>
+          <ul role="list">
+            {
+              technicianAccreditations.map((label) => (
+                <li>
+                  <TechIcon name={accreditationIcon(label)} class="size-6" />
+                  {label}
+                </li>
+              ))
+            }
+          </ul>
+        </div>
       </div>
 
-      <div class="border-hairline max-w-narrow flex w-full flex-col gap-2 border-t pt-6">
-        <p class="text-ink-2 text-sm">{heroContent.trustNote}</p>
-        <ul class="flex flex-col gap-x-8 gap-y-1 sm:flex-row sm:flex-wrap">
-          {
-            technicianAccreditations.map((accreditation) => (
-              <li class="text-ink text-sm font-medium">{accreditation}</li>
-            ))
-          }
-        </ul>
-      </div>
-    </div>
-    {
-      referenceCase && (
-        <figure slot="media" class="flex flex-col gap-4">
-          <CaseResultImage
-            result={referenceCase.data.evidence.result}
-            title={referenceCase.data.title}
-            resultAlt={referenceCase.data.evidence.resultAlt}
-            width={384}
-            widths={[384, 720]}
-            sizes="(min-width: 26rem) 24rem, calc(100vw - 2rem)"
-            loading="eager"
-            fetchpriority="high"
-            class="rounded-photo h-auto w-full"
+      <figure class="hero__visor" data-hero-visor>
+        <div class="hero__glass">
+          <LoopVideo
+            poster={poster}
+            alt="Quemadores de una cocina a gas encendidos, en la oscuridad."
+            src="/media/hero/sertecline-hero-llamas.mp4"
+            srcMobile="/media/hero/sertecline-hero-llamas-mobile.mp4"
+            widths={[416, 640, 832]}
+            sizes="(min-width: 64rem) min(62vw, 998px), calc(100vw - 2rem)"
+            quality={62}
+            priority
           />
-          <TechnicalNote as="figcaption">{referenceCase.data.title} · Resultado</TechnicalNote>
-        </figure>
-      )
+        </div>
+        <figcaption class="hero__caption">
+          <span>Video real · quemadores de una cocina encendidos.</span>
+          <a href="#servicios" class="hero__scroll">
+            Explorar servicios <span aria-hidden="true">↓</span>
+          </a>
+        </figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<style>
+  .hero {
+    position: relative;
+    overflow: clip;
+    background: var(--color-paper-2);
+    color: var(--color-ink);
+  }
+  .hero__inner {
+    /* El titular se mide contra el ancho de la retícula (unidades cqi). */
+    container-type: inline-size;
+    padding-block: clamp(1.5rem, 1rem + 2.4vw, 3.5rem) clamp(3rem, 2rem + 4vw, 6rem);
+  }
+  .hero__badge {
+    color: var(--color-ink-2);
+  }
+
+  /* ── Titular ── */
+  .hero__title {
+    margin-top: clamp(1rem, 0.6rem + 1.4vw, 2rem);
+    /* Teléfono: «línea blanca / y calefones» en dos líneas que llenan el
+       ancho (la más larga mide 7,14 em). Desde 768 px, la frase completa en
+       UNA línea de borde a borde (14,33 em). */
+    font-size: 12.6vw;
+    font-size: 13.7cqi;
+    line-height: var(--text-hero--line-height);
+    text-wrap: initial;
+  }
+  .hero__line {
+    display: block;
+    /* Caja de cada línea: recorta la entrada sin cortar tildes ni descendentes. */
+    padding-block: 0.06em 0.1em;
+    margin-block: -0.06em -0.1em;
+    overflow: clip;
+    overflow-clip-margin: 0.02em;
+  }
+  .hero__line > span {
+    display: block;
+    text-wrap: balance;
+  }
+  .hero__line--lead {
+    margin-bottom: 0.3em;
+    font-size: max(0.36em, 1.125rem);
+    font-weight: 600;
+    font-stretch: 112%;
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+    color: var(--color-ink-2);
+  }
+  .hero__line--place {
+    color: var(--color-brand-ink);
+  }
+
+  /* ── Texto + visor ── */
+  .hero__grid {
+    display: grid;
+    gap: clamp(2rem, 1rem + 4vw, 4.5rem);
+    margin-top: clamp(1.75rem, 1rem + 3vw, 4rem);
+  }
+  .hero__description {
+    max-width: 34rem;
+    font-size: var(--text-lead);
+    line-height: var(--text-lead--line-height);
+    color: var(--color-ink-2);
+    text-wrap: pretty;
+  }
+  .hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.75rem;
+    margin-top: clamp(1.5rem, 1rem + 1.5vw, 2.5rem);
+  }
+  .hero__secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--color-brand);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.35em;
+  }
+  .hero__secondary :global(svg) {
+    transition: translate var(--duration-slow) var(--ease-cinema);
+  }
+  .hero__secondary:hover {
+    color: var(--color-brand-ink);
+  }
+  .hero__secondary:hover :global(svg) {
+    translate: 0.3rem 0;
+  }
+  .hero__trust {
+    margin-top: clamp(2rem, 1.25rem + 2.5vw, 3.5rem);
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--color-hairline-strong);
+  }
+  .hero__trust-note {
+    color: var(--color-ink-2);
+  }
+  .hero__trust ul {
+    display: grid;
+    gap: 0.6rem;
+    margin-top: 0.9rem;
+  }
+  .hero__trust li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-weight: 600;
+    font-stretch: 112%;
+    font-size: clamp(1rem, 0.95rem + 0.3vw, 1.25rem);
+  }
+  .hero__trust li :global(svg) {
+    flex: none;
+    color: var(--color-brand-ink);
+  }
+
+  /* Visor: vidrio oscuro con esquinas de equipo. Tope de ampliación en px. */
+  .hero__visor {
+    width: 100%;
+    max-width: var(--media-hero);
+    margin: 0;
+    justify-self: end;
+  }
+  .hero__glass {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 832 / 464;
+    border-radius: var(--radius-panel);
+    background: var(--color-stage);
+    box-shadow:
+      inset 0 0 0 1px rgb(243 245 244 / 0.06),
+      0 30px 60px -30px rgb(11 13 12 / 0.45);
+  }
+  .hero__caption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+    margin-top: 0.9rem;
+    color: var(--color-ink-2);
+    font-size: var(--text-sm);
+  }
+  .hero__scroll {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    color: var(--color-ink);
+    font-weight: 600;
+  }
+  .hero__scroll:hover {
+    color: var(--color-brand-ink);
+  }
+
+  @media (min-width: 48rem) {
+    .hero__title {
+      font-size: 6.3vw;
+      font-size: 6.9cqi;
     }
-  </EditorialSplit>
-</Section>
+    .hero__line--main > span,
+    .hero__line--place > span {
+      white-space: nowrap;
+    }
+  }
+  @media (min-width: 64rem) {
+    .hero__grid {
+      grid-template-columns: minmax(0, 0.48fr) minmax(0, 1fr);
+      align-items: end;
+    }
+    .hero__copy {
+      padding-bottom: 3.4rem;
+    }
+  }
+  /* Pantallas anchas: las acreditaciones pasan a una tercera columna. */
+  @media (min-width: 110rem) {
+    .hero__grid {
+      grid-template-columns: minmax(0, 0.7fr) minmax(0, var(--media-hero)) minmax(0, 0.55fr);
+    }
+    .hero__copy {
+      display: contents;
+    }
+    .hero__lede {
+      padding-bottom: 3.4rem;
+    }
+    .hero__visor {
+      grid-column: 2;
+      grid-row: 1;
+      justify-self: center;
+    }
+    .hero__trust {
+      grid-column: 3;
+      grid-row: 1;
+      align-self: end;
+      margin: 0 0 3.4rem;
+    }
+  }
+
+  /* ── Entrada (solo con movimiento permitido; CSS puro) ── */
+  @keyframes hero-line-in {
+    from {
+      translate: 0 0.55em;
+      opacity: 0;
+    }
+  }
+  @keyframes hero-visor-in {
+    from {
+      clip-path: inset(46% 0 46% 0 round var(--radius-panel));
+    }
+    to {
+      clip-path: inset(0 0 0 0 round var(--radius-panel));
+    }
+  }
+  @keyframes hero-rise-in {
+    from {
+      translate: 0 1.25rem;
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global([data-motion='full']) .hero__line > span {
+      animation: hero-line-in 900ms var(--ease-cinema) both;
+    }
+    :global([data-motion='full']) .hero__line--main > span {
+      animation-delay: 70ms;
+    }
+    :global([data-motion='full']) .hero__line--place > span {
+      animation-delay: 140ms;
+    }
+    :global([data-motion='full']) .hero__glass {
+      animation: hero-visor-in 1200ms var(--ease-cinema) 200ms both;
+    }
+    :global([data-motion='full']) .hero__lede,
+    :global([data-motion='full']) .hero__trust,
+    :global([data-motion='full']) .hero__caption {
+      animation: hero-rise-in 900ms var(--ease-cinema) 320ms both;
+    }
+
+    /* ── Scroll: --hero-p va de 0 a 1 mientras el Hero sale de pantalla ── */
+    :global([data-motion='full']) .hero__line--main {
+      transform: translate3d(calc(var(--hero-p, 0) * -5vw), 0, 0);
+    }
+    :global([data-motion='full']) .hero__line--place {
+      transform: translate3d(calc(var(--hero-p, 0) * 7vw), 0, 0);
+    }
+    :global([data-motion='full']) .hero__visor {
+      transform: translate3d(0, calc(var(--hero-p, 0) * -2.5rem), 0);
+    }
+  }
+</style>
+
+<script>
+  import { clamp01, measure, motionAllowed, onScroll, smoothed } from '../motion/scrollFrame';
+  const hero = document.querySelector<HTMLElement>('[data-hero]');
+  if (hero) {
+    let top = 0;
+    let height = 1;
+    const progress = smoothed((value) => hero.style.setProperty('--hero-p', value.toFixed(4)), 0.2);
+    onScroll(
+      () => {
+        if (motionAllowed()) progress(clamp01((scrollY - top) / height));
+        else hero.style.removeProperty('--hero-p');
+      },
+      () => {
+        ({ top, height } = measure(hero));
+      }
+    );
+  }
+</script>

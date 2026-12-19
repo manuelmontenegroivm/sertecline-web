@@ -1,8 +1,13 @@
 ---
+/**
+ * Pieza de portafolio (Signature V6): un trabajo publicado como lámina de
+ * grafito, con sus fotografías completas —antes y después, sin recortar ni
+ * superponer— y el enlace a su ficha. Toda la lámina es el enlace
+ * (pseudo-elemento sobre el <a> del título).
+ */
 import type { CollectionEntry } from 'astro:content';
-import EditorialSplit from '../layout/EditorialSplit.astro';
-import TechnicalNote from '../ui/TechnicalNote.astro';
-import CaseResultImage from './CaseResultImage.astro';
+import { getImage } from 'astro:assets';
+import TechIcon from '../ui/TechIcon.astro';
 import { buildCasePath } from '../../lib/content/cases';
 import { getServiceById } from '../../data/services';
 import { getPlaceById } from '../../data/places';
@@ -21,77 +26,189 @@ const {
   completedAt,
   evidence,
 } = caseEntry.data;
-
-// El rótulo es `title` y no `seoTitle`: el catálogo reserva el primero para UI
-// compacta —Badge, ServiceCard, y esta tarjeta— y el segundo para h1, <title>
-// y breadcrumb (ver src/data/services.ts#seoTitle).
 const service = getServiceById(serviceId);
-
-// `area` es opcional en el schema. Si el caso no la declara no se muestra
-// ubicación: no se infiere desde el servicio, ni desde la cobertura comercial,
-// ni desde una comuna genérica. Se resuelve contra el vocabulario geográfico
-// (src/data/places.ts) y no contra el catálogo de cobertura (src/data/areas.ts):
-// dónde ocurrió un trabajo es un hecho del caso, no una afirmación de dónde
-// atiende el negocio.
 const area = areaId ? getPlaceById(areaId) : undefined;
-
-// Lugar y fecha en una sola línea de metadatos, con los que falten simplemente
-// ausentes. El predicado de tipo es lo que le dice a TypeScript que después del
-// filtro no quedan `undefined`; `.filter(Boolean)` no lo estrecha.
 const meta = [
   area ? `${area.name}, ${area.region}` : undefined,
   completedAt ? formatMonthYear(completedAt) : undefined,
 ].filter((part): part is string => part !== undefined);
 
-// Work Strip uses the complete result; format follows its intrinsic dimensions.
+// Mismos candidatos que el comparador de la ficha: el navegador reutiliza el
+// archivo al entrar al caso.
+const shots = await Promise.all(
+  [
+    evidence.before && { src: evidence.before, label: 'Antes', alt: evidence.beforeAlt },
+    { src: evidence.result, label: 'Después', alt: evidence.resultAlt },
+  ]
+    .filter((shot): shot is NonNullable<typeof shot> => Boolean(shot))
+    .map(async (shot) => ({
+      ...shot,
+      image: await getImage({ src: shot.src, widths: [384, 480, 720], format: 'webp' }),
+    }))
+);
 ---
 
-<article
-  class="group border-hairline hover:border-hairline-strong focus-within:border-hairline-strong relative border-t pt-8"
->
-  <EditorialSplit
-    class={evidence.result.width > evidence.result.height
-      ? 'work-strip work-strip--landscape'
-      : 'work-strip'}
-  >
-    <div class="flex min-w-0 flex-col gap-4">
-      {service && <TechnicalNote class="border-t-0 pt-0">{service.title}</TechnicalNote>}
-
-      <h2 class="text-ink text-editorial font-extrabold tracking-tight">
-        <a
-          href={buildCasePath(caseEntry.id)}
-          class="group-hover:text-brand-ink underline-offset-4 transition-colors [transition-duration:var(--duration-micro)] group-hover:underline after:absolute after:inset-0 motion-reduce:transition-none"
-        >
-          {title}
-        </a>
-      </h2>
-
-      <p class="text-ink-2 max-w-prose text-lg">{shortDescription}</p>
-
-      {meta.length > 0 && <p class="text-ink-2 text-sm">{meta.join(' · ')}</p>}
-    </div>
-    <CaseResultImage
-      slot="media"
-      result={evidence.result}
-      title={title}
-      resultAlt={evidence.resultAlt}
-      width={384}
-      widths={[384, 480, 720]}
-      sizes="(min-width: 64rem) 30rem, (min-width: 26rem) 24rem, calc(100vw - 2rem)"
-      class="rounded-photo h-auto w-full"
-    />
-  </EditorialSplit>
+<article class="case-card" data-tone="dark">
+  <div class="case-card__copy">
+    {service && <p class="type-label text-brand-on-dark">{service.title}</p>}
+    <h2 class="case-card__title type-display">
+      <a href={buildCasePath(caseEntry.id)}>{title}</a>
+    </h2>
+    <p class="case-card__text">{shortDescription}</p>
+    {meta.length > 0 && <p class="case-card__meta">{meta.join(' · ')}</p>}
+    <span class="case-card__go" aria-hidden="true">
+      Ver el trabajo
+      <span class="case-card__knob">
+        <TechIcon name="flecha" class="size-5" />
+      </span>
+    </span>
+  </div>
+  <div class:list={['case-card__shots', shots.length === 1 && 'case-card__shots--single']}>
+    {
+      shots.map((shot) => (
+        <figure class="case-card__shot">
+          <img
+            src={shot.image.src}
+            srcset={shot.image.srcSet.attribute}
+            sizes="(min-width: 64rem) 24rem, 44vw"
+            width={shot.image.attributes.width}
+            height={shot.image.attributes.height}
+            alt={shot.alt ?? `${title} — ${shot.label.toLowerCase()}`}
+            loading="lazy"
+            decoding="async"
+          />
+          <figcaption>{shot.label}</figcaption>
+        </figure>
+      ))
+    }
+  </div>
 </article>
+
 <style>
-  .work-strip {
-    --media-portrait: var(--media-evidence);
+  .case-card {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    gap: 2rem var(--composition-gap);
+    padding: clamp(1.25rem, 0.75rem + 2.5vw, 4rem);
+    border-radius: var(--radius-panel);
+    background: var(--color-stage);
+    color: var(--color-ink-on-dark);
   }
-  @media (max-width: 63.999rem) {
-    .work-strip {
-      --media-portrait: 24rem;
+  .case-card__title {
+    max-width: 14ch;
+    margin-top: 1.1rem;
+    font-size: var(--text-title);
+    line-height: var(--text-title--line-height);
+  }
+  .case-card__title a::after {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .case-card__title a:focus-visible {
+    outline: none;
+  }
+  .case-card:has(a:focus-visible) {
+    outline: var(--border-emphasis) solid var(--color-ring);
+    outline-offset: 3px;
+  }
+  .case-card__text {
+    max-width: 30rem;
+    margin-top: 1.25rem;
+    color: var(--color-ink-2-on-dark);
+    font-size: var(--text-lead);
+    line-height: var(--text-lead--line-height);
+  }
+  .case-card__meta {
+    margin-top: 0.75rem;
+    color: var(--color-ink-2-on-dark);
+    font-size: var(--text-sm);
+  }
+  .case-card__go {
+    display: inline-flex;
+    align-items: center;
+    gap: 1.25rem;
+    margin-top: clamp(1.5rem, 1rem + 2vw, 3rem);
+    font-size: var(--text-lg);
+    font-weight: 600;
+  }
+  .case-card__knob {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--color-brand-action);
+    color: var(--color-paper-2);
+    transition:
+      rotate var(--duration-slower) var(--ease-cinema),
+      background-color var(--duration-slow) var(--ease-out);
+  }
+  .case-card:hover .case-card__knob,
+  .case-card:focus-within .case-card__knob {
+    background: var(--color-ink-on-dark);
+    color: var(--color-brand-ink);
+    rotate: -45deg;
+  }
+  .case-card__shots {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: clamp(0.75rem, 0.4rem + 1.2vw, 1.5rem);
+  }
+  .case-card__shots--single {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .case-card__shot {
+    position: relative;
+    width: 100%;
+    max-width: 24rem;
+    margin: 0;
+    justify-self: end;
+  }
+  .case-card__shot:last-child {
+    justify-self: start;
+  }
+  .case-card__shot img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-photo);
+    transition: scale 900ms var(--ease-cinema);
+  }
+  /* Rótulo sobre la fotografía, como en el comparador de la ficha. */
+  .case-card__shot figcaption {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    padding: 0.4rem 0.8rem;
+    border-radius: var(--radius-full);
+    background: rgb(11 13 12 / 0.78);
+    color: var(--color-ink-on-dark);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  .case-card__shot:last-child figcaption {
+    background: var(--color-brand-action);
+    color: var(--color-paper-2);
+  }
+  @media (min-width: 64rem) {
+    .case-card {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+      align-items: center;
+    }
+    .case-card__shot:last-child {
+      margin-top: clamp(2rem, 4vw, 5rem);
     }
   }
-  .work-strip--landscape {
-    --media-portrait: var(--container-narrow);
+  @media (prefers-reduced-motion: reduce) {
+    .case-card__knob,
+    .case-card__shot img {
+      transition: none;
+    }
   }
 </style>

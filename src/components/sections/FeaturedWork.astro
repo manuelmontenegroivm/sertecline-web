@@ -1,102 +1,199 @@
 ---
-import Section from '../layout/Section.astro';
-import TechnicalNote from '../ui/TechnicalNote.astro';
+/** V6.2: caso publicado y dos parejas de archivo confirmadas, sin nuevos casos. */
+import ArchiveComparisons from '../cases/ArchiveComparisons.astro';
 import TextLink from '../ui/TextLink.astro';
+import TechIcon from '../ui/TechIcon.astro';
 import CaseEvidence from '../cases/CaseEvidence.astro';
 import { buildCasePath, CASES_INDEX_PATH, getPublishedCaseById } from '../../lib/content/cases';
 import { buildServicePath, getServiceBySlug } from '../../lib/content/services';
 import { services } from '../../data/services';
 import { getPlaceById } from '../../data/places';
 import { featuredWorkContent } from '../../data/featuredWork';
-
 const caseEntry = await getPublishedCaseById(featuredWorkContent.caseId);
-const caseData = caseEntry?.data;
-
-// Rótulo del enlace: el `title` del catálogo, el mismo que imprime la tarjeta
-// de la sección Servicios. El href, en cambio, no se deriva del catálogo sino
-// de la ficha publicada.
-const service = caseData ? services.find((item) => item.id === caseData.service) : undefined;
-const publishedService = caseData ? await getServiceBySlug(caseData.service) : undefined;
-const serviceHref = publishedService ? buildServicePath(publishedService.id) : undefined;
-
-// `area` es opcional en el schema. Si el caso no la declara no se muestra
-// ubicación: no se infiere ni se rellena con una comuna genérica. Se resuelve
-// contra el vocabulario geográfico (src/data/places.ts) y no contra el catálogo
-// de cobertura: dónde ocurrió el trabajo es un hecho del caso, no una
-// afirmación de dónde atiende el negocio. Un ID inexistente ya no llega hasta
-// aquí — el enum del schema falla el build (ver src/content.config.ts#area).
-const area = caseData?.area ? getPlaceById(caseData.area) : undefined;
+const data = caseEntry?.data;
+const service = data ? services.find((s) => s.id === data.service) : undefined;
+const published = data ? await getServiceBySlug(data.service) : undefined;
+const area = data?.area ? getPlaceById(data.area) : undefined;
 ---
 
 {
-  caseEntry && caseData && (
-    <Section as="section" id="trabajos" background="paper" spacing="md" class="scroll-mt-24">
-      <div class="evidence-stage border-hairline border-t pt-10">
-        <div class="max-w-prose md:col-start-1 md:row-start-1">
-          <TechnicalNote class="border-t-0 pt-0">{featuredWorkContent.eyebrow}</TechnicalNote>
-          <h2 class="text-ink text-editorial mt-4 font-extrabold tracking-tight">
-            {featuredWorkContent.heading}
-          </h2>
-          <p class="text-ink-2 mt-4 text-lg">{featuredWorkContent.intro}</p>
-        </div>
-
-        <div class="evidence-stage__media md:col-start-2 md:row-span-2 md:row-start-1">
-          <CaseEvidence
-            evidence={caseData.evidence}
-            title={caseData.title}
-            presentation="editorial"
-          />
-        </div>
-
-        <div class="flex max-w-prose flex-col items-start gap-3 md:col-start-1 md:row-start-2">
-          <h3 class="text-ink text-xl font-bold tracking-tight">
-            <a
-              href={buildCasePath(caseEntry.id)}
-              class="hover:text-brand-ink underline-offset-4 transition-colors [transition-duration:var(--duration-micro)] hover:underline motion-reduce:transition-none"
+  caseEntry && data && (
+    <section id="trabajos" class="work" aria-labelledby="work-title">
+      <div class="page work__inner">
+        <header class="work__heading">
+          <div>
+            <h2
+              id="work-title"
+              class="type-display text-title"
+              data-reveal="title"
+              style="--reveal-order: 1"
             >
-              {caseData.title}
+              {featuredWorkContent.heading}
+            </h2>
+          </div>
+          <p class="text-lead text-ink-2 work__intro">{featuredWorkContent.intro}</p>
+        </header>
+
+        <div class="work__desk">
+          <div class="work__copy">
+            <p class="type-caption text-brand-ink">Caso publicado</p>
+            <h3 class="type-display work__title">
+              <a href={buildCasePath(caseEntry.id)}>{data.title}</a>
+            </h3>
+            <p class="text-ink-2 text-lead mt-5">{data.shortDescription}</p>
+            {area && (
+              <p class="text-ink-2 mt-4 text-sm">
+                Trabajo realizado en {area.name}, {area.region}.
+              </p>
+            )}
+            <a href={buildCasePath(caseEntry.id)} class="work__go">
+              <span>Ver el caso completo</span>
+              <span class="work__go-knob" aria-hidden="true">
+                <TechIcon name="flecha" class="size-5" />
+              </span>
             </a>
-          </h3>
+            <div class="work__links">
+              {published && service && (
+                <TextLink href={buildServicePath(published.id)} class="py-1.5">
+                  Ver el servicio: {service.title}
+                </TextLink>
+              )}
+              <TextLink href={CASES_INDEX_PATH} class="py-1.5">
+                Ver todos los trabajos realizados
+              </TextLink>
+            </div>
+          </div>
 
-          <p class="text-ink-2">{caseData.shortDescription}</p>
+          <div class="work__comparison">
+            <CaseEvidence
+              evidence={data.evidence}
+              title={data.title}
+              presentation="editorial"
+              tone="light"
+              fullPhotos
+            />
+          </div>
 
-          {area && (
-            <p class="text-ink-2 text-sm">
-              Trabajo realizado en {area.name}, {area.region}.
-            </p>
-          )}
-
-          {serviceHref && service && (
-            <TextLink href={serviceHref} class="mt-1">
-              Ver el servicio: {service.title}
-            </TextLink>
-          )}
-
-          <TextLink href={CASES_INDEX_PATH}>Ver todos los trabajos realizados</TextLink>
+          <aside class="work__evidence" aria-labelledby="work-evidence-title">
+            <ArchiveComparisons />
+          </aside>
         </div>
       </div>
-    </Section>
+    </section>
   )
 }
 
 <style>
-  .evidence-stage {
+  .work {
+    background: var(--color-paper);
+    color: var(--color-ink);
+  }
+  .work__inner {
+    padding-block: var(--section-y) calc(var(--section-y) + 2rem);
+  }
+  .work__heading {
     display: grid;
-    gap: 2rem;
+    gap: 1.5rem var(--composition-gap);
   }
-  .evidence-stage__media {
+  .work__heading h2 {
+    max-width: 17ch;
+  }
+  .work__intro {
+    max-width: 36rem;
+  }
+  .work__desk {
+    display: grid;
+    gap: 2.5rem clamp(1.5rem, 0.5rem + 2.5vw, 4rem);
+    margin-top: clamp(2.25rem, 1.5rem + 3vw, 5rem);
+  }
+  .work__title {
+    margin-top: 0.9rem;
+    font-size: var(--text-editorial);
+    line-height: var(--text-editorial--line-height);
+  }
+  .work__title a:hover {
+    color: var(--color-brand-ink);
+  }
+  .work__go {
+    display: inline-flex;
+    align-items: center;
+    gap: 1.25rem;
+    min-height: 3.5rem;
+    margin-top: 2rem;
+    font-size: var(--text-lg);
+    font-weight: 600;
+  }
+  .work__go-knob {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex: none;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--color-brand-action);
+    color: var(--color-paper-2);
+    box-shadow: inset 0 0 0 1.5px transparent;
+    transition:
+      rotate var(--duration-slower) var(--ease-cinema),
+      background-color var(--duration-slow) var(--ease-out),
+      color var(--duration-slow) var(--ease-out),
+      box-shadow var(--duration-slow) var(--ease-out);
+  }
+  .work__go:hover .work__go-knob,
+  .work__go:focus-visible .work__go-knob {
+    background: var(--color-paper-2);
+    color: var(--color-brand-ink);
+    box-shadow: inset 0 0 0 1.5px var(--color-brand);
+    rotate: -45deg;
+  }
+  .work__links {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: 0.5rem;
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--color-hairline-strong);
+  }
+  /* Bandeja del comparador: esmalte con esquinas de equipo. */
+  .work__comparison {
+    padding: clamp(1rem, 0.5rem + 1.6vw, 2rem);
+    border-radius: var(--radius-panel);
+    background: var(--color-paper-2);
+  }
+  .work__comparison :global(.ba) {
     width: 100%;
-    max-width: var(--media-portrait);
-    justify-self: end;
+    max-width: var(--media-evidence);
+    margin-inline: auto;
   }
-  @media (min-width: 48rem) {
-    .evidence-stage {
-      grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr);
-      grid-template-rows: auto 1fr;
-      gap: 2rem var(--composition-gap);
+  @media (max-width: 63.999rem) {
+    .work__comparison {
+      grid-row: 1;
     }
-    .evidence-stage__media {
-      max-width: var(--media-evidence);
+    .work__desk {
+      margin-top: 1.25rem;
+    }
+  }
+  @media (min-width: 64rem) {
+    .work__heading {
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+      align-items: end;
+    }
+    .work__intro {
+      justify-self: end;
+    }
+    .work__desk {
+      grid-template-columns: minmax(0, 1fr) minmax(18rem, 0.95fr) minmax(0, 1fr);
+      align-items: start;
+    }
+    .work__copy {
+      position: sticky;
+      top: calc(var(--header-height) + 2rem);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .work__go-knob {
+      transition: none;
     }
   }
 </style>

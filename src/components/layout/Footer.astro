@@ -10,22 +10,14 @@
  * 'footer', y ampliar esa unión por un componente de chrome no corresponde
  * aquí.
  *
- * SUPERFICIE `paper`, no `paper-2` ni `stage`:
- * - Hoy todas las páginas terminan en `paper-2` (sección Contacto en home,
- *   ServiceCta en las fichas). Un footer `paper-2` no tendría frontera alguna
- *   con el bloque de arriba.
- * - `paper` sobre `paper-2` es un salto de solo 1.09:1, así que el `border-t`
- *   hairline NO es decorativo: es lo que hace visible el corte. Es el mismo
- *   primitivo con que separan Header (border-b), Accreditations (border-b) y
- *   las secciones de ServiceLayout (border-t).
- * - `stage` se descarta por accesibilidad, no por estética: la regla global
- *   :focus-visible de brand.css fija el anillo en --color-ring (brand-ink),
- *   que sobre stage mide 2.94:1 y no alcanza el mínimo de 3:1 de WCAG 1.4.11.
- *   Usarlo exigiría redefinir el token de foco para superficies oscuras:
- *   decisión de sistema, no de un componente de chrome.
- * Sobre `paper` siguen válidos ink (15.85:1), ink-2 (6.87:1), brand-ink
- * (5.64:1) y el anillo de foco global, sin una sola sobreescritura. `ink-3`
- * (3.31:1) no se usa en ningún texto de este archivo.
+ * SUPERFICIE `stage` (Creative Rebuild 2026). Antes era `paper` porque el
+ * anillo de foco global no llegaba a 3:1 sobre grafito. Desde el rebuild el
+ * sistema resuelve eso una sola vez: toda superficie oscura declara
+ * data-tone="dark" y brand.css cambia el anillo a --color-ring-on-dark
+ * (10.06:1). Sobre stage: ink-on-dark 17.81:1, ink-2-on-dark 7.62:1 y
+ * brand-on-dark 10.06:1. El footer cierra en grafito tanto la home (que ya
+ * termina en Contacto oscuro) como las fichas (que terminan en blanco, con
+ * corte nítido sin necesidad de filete).
  *
  * Los rótulos de grupo son <p> y no headings: un <h2> aquí entraría al outline
  * al mismo nivel que "Nuestros servicios" o "Cobertura", y el footer no es
@@ -62,11 +54,13 @@
  * publicado. Cuando exista la fuente adecuada, se agrega una línea al bloque
  * de contacto y nada más cambia.
  *
+ * SIGNATURE V6. El footer cierra con el logotipo a todo el ancho de la
+ * retícula —la firma de la página—. V6.2 mantiene WhatsApp flotante visible.
+ *
  * Sin JS, sin island y sin datos estructurados: el nodo Organization que
  * publica home ya declara name, telephone, areaServed y logo desde las mismas
  * SSOT que se leen aquí.
  */
-import Container from './Container.astro';
 import Logo from '../ui/Logo.astro';
 import TextLink from '../ui/TextLink.astro';
 import { siteConfig } from '../../config/site';
@@ -113,68 +107,40 @@ const phoneHref = buildPhoneHref();
 const whatsappHref = buildWhatsappHref();
 ---
 
-<footer class="border-hairline bg-paper border-t">
-  <Container>
-    <div class="grid gap-10 py-10 md:grid-cols-2 md:py-16 lg:grid-cols-4">
-      {/* A · Marca + contacto. Ocupa doble ancho desde md: es el bloque NAP. */}
-      <div class="flex flex-col gap-6 md:col-span-2">
-        {
-          /* w-fit: dentro de un contenedor flex el <a> se estiraría a todo el
-             ancho y el área clicable cubriría espacio vacío. */
-        }
-        <a href="/" aria-label="Sertecline — inicio" class="w-fit">
-          <Logo variant="primary" class="h-8 w-auto" />
-        </a>
-
-        <div class="flex flex-col gap-2">
-          <p class="text-ink text-sm font-medium">Contacto</p>
-          <ul class="flex flex-col gap-1">
-            <li>
-              {
-                /* Tamaño de cuerpo (los otros dos grupos van en text-sm): el
-                   NAP pesa más que las listas de enlaces. El padding vertical
-                   hace de cada enlace una fila táctil, no un enlace de prosa. */
-              }
-              <TextLink href={phoneHref} class="py-1.5 whitespace-nowrap">
-                {contactInfo.phone}
-              </TextLink>
-            </li>
-            <li>
-              <TextLink href={whatsappHref} class="py-1.5">WhatsApp</TextLink>
-            </li>
-          </ul>
-        </div>
+<footer class="site-footer sheet" data-tone="dark" data-contact-zone>
+  <div class="page site-footer__inner">
+    <div class="site-footer__grid">
+      {/* A · Contacto: el bloque NAP. */}
+      <div class="site-footer__contact">
+        <p class="type-label site-footer__label">Contacto</p>
+        <a href={phoneHref} class="type-display site-footer__phone">{contactInfo.phone}</a>
+        <TextLink href={whatsappHref} class="!text-brand-on-dark py-1.5 font-semibold">
+          WhatsApp
+        </TextLink>
       </div>
 
       {/* B · Servicios con ficha publicada. */}
-      <div class="flex flex-col gap-2">
-        <p class="text-ink text-sm font-medium">Servicios</p>
-        <ul class="flex flex-col gap-1">
+      <div>
+        <p class="type-label site-footer__label">Servicios</p>
+        <ul class="site-footer__list">
           {
             footerServices.map((service) => (
               <li>
-                <TextLink href={service.href} class="py-1.5 text-sm">
-                  {service.label}
-                </TextLink>
+                <a href={service.href}>{service.label}</a>
               </li>
             ))
           }
         </ul>
       </div>
 
-      {
-        /* C · Navegación disponible: availableNav ya viene filtrado en
-           navigation.ts y es el mismo conjunto que renderiza el Header. */
-      }
-      <div class="flex flex-col gap-2">
-        <p class="text-ink text-sm font-medium">Navegación</p>
-        <ul class="flex flex-col gap-1">
+      {/* C · Navegación disponible (mismo conjunto que el Header). */}
+      <div>
+        <p class="type-label site-footer__label">Navegación</p>
+        <ul class="site-footer__list">
           {
             availableNav.map((item) => (
               <li>
-                <TextLink href={item.href} class="py-1.5 text-sm">
-                  {item.label}
-                </TextLink>
+                <a href={item.href}>{item.label}</a>
               </li>
             ))
           }
@@ -182,28 +148,109 @@ const whatsappHref = buildWhatsappHref();
       </div>
     </div>
 
-    {
-      /* D · Barra inferior. Sin año: el sitio es estático, así que un año
-         "dinámico" se congela en el build y queda obsoleto sin rebuild; un
-         aviso de copyright no lo necesita para ser válido. */
-    }
-    <div
-      class="border-hairline flex flex-col gap-4 border-t py-6 sm:flex-row sm:items-center sm:justify-between"
-    >
-      <p class="text-ink-2 text-sm">© {siteConfig.name}</p>
+    {/* D · Firma: el logotipo a todo el ancho. */}
+    <a href="/" aria-label="Sertecline — inicio" class="site-footer__sign">
+      <Logo variant="dark" decorative loading="lazy" class="site-footer__logo" />
+    </a>
+
+    {/* E · Barra inferior. Sin año: el sitio es estático (ver historial). */}
+    <div class="site-footer__bar">
+      <p>© {siteConfig.name}</p>
       {
         availableFooterNav.length > 0 && (
           <ul class="flex flex-wrap gap-x-6 gap-y-2">
             {availableFooterNav.map((item) => (
               <li>
-                <TextLink href={item.href} class="text-sm">
+                <a href={item.href} class="hover:underline">
                   {item.label}
-                </TextLink>
+                </a>
               </li>
             ))}
           </ul>
         )
       }
     </div>
-  </Container>
+  </div>
 </footer>
+
+<style>
+  .site-footer {
+    background: var(--color-stage);
+    color: var(--color-ink-on-dark);
+  }
+  .site-footer__inner {
+    padding-block: clamp(3.5rem, 2.5rem + 4vw, 7rem) 0;
+  }
+  .site-footer__grid {
+    display: grid;
+    gap: 2.75rem var(--composition-gap);
+  }
+  .site-footer__label {
+    color: var(--color-ink-2-on-dark);
+  }
+  .site-footer__contact {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .site-footer__phone {
+    margin-top: 0.9rem;
+    font-size: min(9.6cqi, clamp(1.75rem, 1.2rem + 2.4vw, 3.75rem));
+    line-height: 1.1;
+    white-space: nowrap;
+    transition: color var(--duration-fast);
+  }
+  .site-footer__phone:hover {
+    color: var(--color-brand-on-dark);
+  }
+  .site-footer__list {
+    display: grid;
+    gap: 0.15rem;
+    margin-top: 0.9rem;
+  }
+  .site-footer__list a {
+    display: inline-flex;
+    min-height: 2.25rem;
+    align-items: center;
+    color: var(--color-ink-on-dark);
+    font-size: var(--text-base);
+    transition: color var(--duration-fast);
+  }
+  .site-footer__list a:hover {
+    color: var(--color-brand-on-dark);
+  }
+  .site-footer__sign {
+    display: block;
+    margin-top: clamp(3rem, 2rem + 5vw, 7rem);
+  }
+  .site-footer__logo {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .site-footer__bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    margin-top: clamp(1.5rem, 1rem + 2vw, 3rem);
+    padding-block: 1.5rem;
+    border-top: 1px solid var(--color-hairline-dark);
+    color: var(--color-ink-2-on-dark);
+    font-size: var(--text-sm);
+  }
+  @media (min-width: 40rem) and (width < 64rem) {
+    .site-footer__grid {
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    }
+    .site-footer__contact {
+      grid-column: 1/-1;
+    }
+  }
+  @media (min-width: 64rem) {
+    .site-footer__grid {
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 0.7fr);
+    }
+  }
+</style>

@@ -1,0 +1,181 @@
+---
+/** Geografía prerenderizada desde IDE Chile / Subpesca. Sin proveedor ni peticiones en runtime.
+ * V6: mismo mapa y mismos datos; cambia la bandeja (acero, esquinas de equipo). */
+import geography from '../../assets/geography/comunas-rm.json';
+import { serviceAreas } from '../../data/areas';
+
+const communes = serviceAreas.filter((area) => area.kind === 'comuna');
+const covered = new Set(communes.map((area) => area.id));
+for (const area of communes) {
+  if (!geography.communes.some((shape) => shape.id === area.id)) {
+    throw new Error(`No geographic boundary for covered commune: ${area.id}`);
+  }
+}
+const shapes = geography.communes.filter((shape) => covered.has(shape.id));
+const extent = [
+  Math.min(...shapes.map((shape) => shape.bounds[0])),
+  Math.min(...shapes.map((shape) => shape.bounds[1])),
+  Math.max(...shapes.map((shape) => shape.bounds[2])),
+  Math.max(...shapes.map((shape) => shape.bounds[3])),
+];
+const padding = 22;
+const viewBox = `${extent[0] - padding} ${extent[1] - padding} ${extent[2] - extent[0] + padding * 2} ${extent[3] - extent[1] + padding * 2}`;
+---
+
+<figure class="coverage-map" id="mapa-cobertura">
+  <div class="coverage-map__top">
+    <span class="type-label">Región Metropolitana</span>
+  </div>
+  <div class="coverage-map__canvas">
+    <svg
+      viewBox={viewBox}
+      role="img"
+      aria-labelledby="coverage-map-title coverage-map-description"
+      class="coverage-map__svg"
+    >
+      <title id="coverage-map-title">Comunas con cobertura de SERTECLINE</title>
+      <desc id="coverage-map-description"
+        >Mapa con norte hacia arriba. En verde, las {communes.length} comunas declaradas en el listado
+        de cobertura. Las comunas vecinas se muestran en gris. Los sectores Chicureo y La Dehesa pertenecen
+        a Colina y Lo Barnechea, respectivamente.</desc
+      >
+      {
+        geography.communes.map((shape) => (
+          <path
+            d={shape.d}
+            class:list={[
+              'coverage-map__shape',
+              covered.has(shape.id) && 'coverage-map__shape--covered',
+            ]}
+            data-map-shape={covered.has(shape.id) ? shape.id : undefined}
+            data-map-name={shape.name}
+            vector-effect="non-scaling-stroke"
+            fill-rule="evenodd"
+          >
+            <title>
+              {shape.name}
+              {covered.has(shape.id) ? ' · Con cobertura' : ''}
+            </title>
+          </path>
+        ))
+      }
+      {
+        geography.communes
+          .filter((shape) => 'labelPoint' in shape)
+          .map((shape) => (
+            <text
+              x={shape.labelPoint?.[0]}
+              y={shape.labelPoint?.[1]}
+              class="coverage-map__label"
+              text-anchor="middle"
+              aria-hidden="true"
+            >
+              {shape.name}
+            </text>
+          ))
+      }
+    </svg>
+    <div class="coverage-map__key" aria-hidden="true"><span></span> Comunas con cobertura</div>
+  </div>
+  <figcaption>
+    <p class="coverage-map__selection" data-map-selection aria-live="polite">
+      {communes.length} comunas con cobertura
+    </p>
+    <p class="coverage-map__source">
+      <a href={geography.source} target="_blank" rel="noopener noreferrer"
+        >IDE Chile · DPA 2020 / Subpesca</a
+      >.
+    </p>
+  </figcaption>
+</figure>
+
+<style>
+  .coverage-map {
+    margin: 0;
+    scroll-margin-top: calc(var(--header-height) + var(--spacing) * 6);
+  }
+  .coverage-map__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(var(--spacing) * 4);
+    padding-block: calc(var(--spacing) * 4);
+    font-size: var(--text-sm);
+  }
+  .coverage-map__canvas {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius-panel);
+    background: var(--color-steel);
+  }
+  .coverage-map__svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: min(52rem, 82svh);
+  }
+  .coverage-map__shape {
+    fill: var(--color-paper-2);
+    stroke: var(--color-steel);
+    stroke-width: 1;
+  }
+  .coverage-map__shape--covered {
+    fill: var(--color-brand);
+    cursor: pointer;
+    transition: fill var(--duration-base) var(--ease-out);
+  }
+  .coverage-map__label {
+    fill: var(--color-stage);
+    font-family: var(--font-sans);
+    font-size: 8px;
+    font-weight: var(--font-weight-medium);
+    pointer-events: none;
+  }
+  .coverage-map__shape--covered:hover,
+  .coverage-map__shape--covered[data-selected] {
+    fill: var(--color-brand-ink);
+    stroke: var(--color-stage);
+    stroke-width: 1.5;
+  }
+  .coverage-map__key {
+    position: absolute;
+    bottom: calc(var(--spacing) * 4);
+    left: calc(var(--spacing) * 4);
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--spacing) * 2);
+    border-radius: var(--radius-full);
+    background: var(--color-paper-2);
+    padding: calc(var(--spacing) * 2) calc(var(--spacing) * 4);
+    color: var(--color-ink-2);
+    font-size: var(--text-xs);
+  }
+  .coverage-map__key span {
+    width: calc(var(--spacing) * 2.5);
+    height: calc(var(--spacing) * 2.5);
+    border-radius: 50%;
+    background: var(--color-brand);
+  }
+  .coverage-map__selection {
+    margin-top: calc(var(--spacing) * 5);
+    min-height: 1.6em;
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    font-weight: var(--font-weight-bold);
+    font-stretch: 118%;
+  }
+  .coverage-map__source {
+    margin-top: calc(var(--spacing) * 2);
+    color: var(--color-ink-2);
+    font-size: var(--text-xs);
+  }
+  .coverage-map__source a {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .coverage-map__shape--covered {
+      transition: none;
+    }
+  }
+</style>

@@ -1,49 +1,99 @@
 ---
 /**
- * Un `<details>/<summary>` nativo por pregunta — sin React ni Framer Motion:
- * el disclosure no necesita estado real (regla de React en CLAUDE.md), y a
- * diferencia de un acordeón con JS, la respuesta queda en el DOM inicial
+ * Un `<details>/<summary>` nativo por pregunta — sin React ni JavaScript: el
+ * disclosure no necesita estado real, y la respuesta queda en el DOM inicial
  * aunque esté colapsada (clave para AEO/GEO: crawlers y asistentes de IA la
- * leen igual). El `<h3>` dentro de `<summary>` es válido por HTML spec
- * (summary acepta un heading como primer hijo) y le da a cada pregunta
- * jerarquía de encabezado real para SEO/GEO.
- * Sin `border`/`shadow`/fondo propio (mismo criterio que ServiceCard.astro):
- * la separación la da el `border-t` + el gap de la lista contenedora.
+ * leen igual). El `<h3>` dentro de `<summary>` es válido por HTML spec y le
+ * da a cada pregunta jerarquía de encabezado real.
  *
- * Reparto de responsabilidades entre los dos elementos (CP 5.5): `<details>`
- * aporta solo el hairline separador; TODO el padding vertical vive en
- * `<summary>`, porque `summary` es el único elemento activable. Con el padding
- * en `<details>` la fila medía 67px pero solo 27px respondían al toque: los
- * 20px de aire sobre y bajo la pregunta parecían parte del trigger y no lo
- * eran. Manteniendo `py-5` —ahora dentro de summary— la fila cerrada se ve
- * idéntica y pasa a ser tappable de extremo a extremo (>=44px sin necesidad de
- * `min-height`: 20 + línea + 20 ya lo supera).
- * El cierre inferior del bloque abierto lo pone `pb-5` en el `<p>`, no un
- * padding en `<details>`: así ese aire existe solo cuando hay respuesta
- * visible y no vuelve a añadir superficie muerta bajo la pregunta cerrada.
- * El foco lo aporta la regla global `:focus-visible` de src/styles/brand.css
- * (mismo criterio que Button/ButtonLink/ServiceCard: no duplicar el token de
- * foco); ahora dibuja el contorno sobre la fila completa, que es exactamente
- * el área que responde al clic.
+ * Signature V6: cada pregunta es un panel de esmalte; el mando de la derecha
+ * es una perilla con «+» que gira a «×» al abrir. TODO el alto del panel
+ * cerrado responde al toque (el padding vive en <summary>, único elemento
+ * activable). El foco lo aporta la regla global `:focus-visible`.
  */
-import { ChevronDown } from '@lucide/astro';
+import TechIcon from '../ui/TechIcon.astro';
 
 interface Props {
   question: string;
   answer: string;
+  open?: boolean;
 }
 
-const { question, answer } = Astro.props as Props;
+const { question, answer, open = false } = Astro.props as Props;
 ---
 
-<details class="group border-hairline border-t">
-  <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-5">
-    <h3 class="text-ink text-base font-bold md:text-lg">{question}</h3>
-    <ChevronDown
-      class="text-ink-2 size-[var(--icon-md)] shrink-0 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
-      stroke-width={1.75}
-      aria-hidden="true"
-    />
+<details class="faq-item group" open={open}>
+  <summary class="faq-item__summary">
+    <h3 class="faq-item__question">{question}</h3>
+    <span class="faq-item__knob" aria-hidden="true">
+      <TechIcon name="mas" class="size-5" />
+    </span>
   </summary>
-  <p class="text-ink-2 max-w-prose pb-5">{answer}</p>
+  <p class="faq-item__answer">{answer}</p>
 </details>
+
+<style>
+  .faq-item {
+    border-radius: var(--radius-xl);
+    background: var(--color-paper-2);
+    transition: background-color var(--duration-slow) var(--ease-out);
+  }
+  .faq-item__summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+    padding: clamp(1.1rem, 0.9rem + 0.8vw, 1.75rem) clamp(1.1rem, 0.8rem + 1.2vw, 2rem);
+    border-radius: inherit;
+    cursor: pointer;
+    list-style: none;
+  }
+  .faq-item__summary::-webkit-details-marker {
+    display: none;
+  }
+  .faq-item__question {
+    font-size: clamp(1.0625rem, 0.95rem + 0.6vw, 1.5rem);
+    font-weight: 700;
+    font-stretch: 118%;
+    line-height: 1.2;
+    letter-spacing: -0.012em;
+    text-wrap: balance;
+  }
+  .faq-item__knob {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex: none;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    transition:
+      rotate var(--duration-slower) var(--ease-cinema),
+      background-color var(--duration-slow) var(--ease-out),
+      color var(--duration-slow) var(--ease-out);
+  }
+  .faq-item__summary:hover .faq-item__knob {
+    background: var(--color-brand-action);
+    color: var(--color-paper-2);
+  }
+  .faq-item[open] .faq-item__knob {
+    background: var(--color-brand-action);
+    color: var(--color-paper-2);
+    rotate: 45deg;
+  }
+  .faq-item__answer {
+    max-width: 62ch;
+    padding: 0 clamp(1.1rem, 0.8rem + 1.2vw, 2rem) clamp(1.25rem, 1rem + 1vw, 2rem);
+    color: var(--color-ink-2);
+    font-size: var(--text-lead);
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .faq-item,
+    .faq-item__knob {
+      transition: none;
+    }
+  }
+</style>

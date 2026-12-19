@@ -74,10 +74,7 @@ interface CoverageDecision {
  * entre máquinas de build y neutral: el orden físico no comunica prioridad, y
  * la home no depende de él.
  *
- * Este catálogo NO alimenta hoy ningún JSON-LD. El único `areaServed` que el
- * sitio emite es la constante de texto de src/lib/seo/services.ts, que no
- * importa este archivo. Cuando exista un nodo LocalBusiness, este catálogo
- * será su origen.
+ * La organización publica los nombres y regiones junto al listado completo de la portada.
  */
 const coverage: readonly CoverageDecision[] = [
   { placeId: 'calera-de-tango', priority: 'standard' },

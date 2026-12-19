@@ -1,62 +1,276 @@
 ---
-import ServiceIcon from './ServiceIcon.astro';
+/**
+ * Tarjeta de servicio (Signature V6). La usan «Nuestros servicios» de home y
+ * «Otros servicios» de las fichas.
+ *
+ * Un frente de equipo: panel de esmalte con el pictograma GRANDE del
+ * electrodoméstico, el tipo de trabajo como rótulo y el equipo como titular.
+ * Sin fotografías. Toda la tarjeta es el enlace (pseudo-elemento sobre el <a>
+ * del título, cuyo nombre accesible es el título completo del servicio).
+ *
+ * Interacción: al acercar el cursor o el foco, el panel pasa al verde
+ * SERTECLINE, el pictograma se pone en marcha (gira el tambor, vibra la
+ * llama…) y el mando de la esquina —ahora en esmalte— gira hacia el destino.
+ *
+ * ALINEACIÓN (V6.1). Desde 640 px la tarjeta es un subgrid de cuatro franjas
+ * —pictograma, tipo de trabajo, equipo, descripción— que comparte con las
+ * tarjetas de su misma fila: los rótulos, los titulares y la primera línea de
+ * cada descripción quedan a la misma altura aunque un rótulo ocupe dos líneas
+ * o una descripción sea más larga. Sin soporte de subgrid, cada tarjeta
+ * ordena su contenido desde arriba (misma lectura, sin la línea compartida).
+ */
+import ApplianceIcon from './ApplianceIcon.astro';
+import TechIcon from '../ui/TechIcon.astro';
+import { getServiceMedia } from '../media/photoCatalog';
 import type { Service } from '../../data/services';
 
 interface Props {
   service: Service;
-
   href?: string;
 }
 
 const { service, href } = Astro.props as Props;
-
-// Ver el bloque sobre la flecha, arriba. `titleLead` queda vacío en un título
-// de una sola palabra; el espacio sobrante se colapsa al inicio de la línea.
-const titleWords = service.title.split(' ');
-const titleLead = titleWords.slice(0, -1).join(' ');
-const titleTail = titleWords[titleWords.length - 1];
+// «Reparación de Lavadoras» → rótulo «Reparación de» + equipo «Lavadoras».
+// El texto no cambia: solo se reparte en dos pesos tipográficos.
+const parts = service.title.match(/^(.*\sde)\s+(.+)$/i);
 ---
 
-<article
-  class:list={[
-    'border-hairline grid grid-cols-[auto_1fr] content-start gap-x-4 border-t py-6',
-    href && [
-      'group relative transition-colors [transition-duration:var(--duration-micro)] motion-reduce:transition-none',
-      'hover:border-hairline-strong focus-within:border-hairline-strong',
-    ],
-  ]}
->
-  <ServiceIcon name={service.icon} class="text-brand-ink mt-1 size-[var(--icon-2xl)] self-start" />
-
-  <h3 class="text-ink text-xl font-bold md:text-2xl">
+<article class:list={['scard', href && 'scard--link']}>
+  <div class="scard__top">
+    <ApplianceIcon name={getServiceMedia(service.id).icon} class="scard__icon" />
+    {
+      href && (
+        <span class="scard__go dial" aria-hidden="true">
+          <TechIcon name="flecha" class="size-5" />
+        </span>
+      )
+    }
+  </div>
+  <h3 class="scard__title">
     {
       href ? (
-        <a
-          href={href}
-          class="group-hover:text-brand-ink transition-colors [transition-duration:var(--duration-fast)] after:absolute after:inset-0 motion-reduce:transition-none"
-        >
-          <span class="underline-offset-4 group-hover:underline">
-            {titleLead}{' '}
-            <span class="whitespace-nowrap">
-              {titleTail}
-              <svg
-                class="text-ink-3 group-hover:text-brand-ink group-focus-within:text-brand-ink inline-block size-[var(--icon-sm)] align-middle transition-[translate,color] [transition-duration:var(--duration-fast)] [transition-timing-function:var(--ease-out)] motion-safe:group-focus-within:translate-x-0.5 motion-safe:group-hover:translate-x-0.5 motion-reduce:transition-none"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.75"
-                aria-hidden="true"
-              >
-                <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6" />
-              </svg>
-            </span>
-          </span>
+        <a href={href}>
+          {parts ? (
+            <>
+              <span class="scard__kind">{parts[1]}</span>{' '}
+              <span class="scard__name type-display">{parts[2]}</span>
+            </>
+          ) : (
+            <span class="scard__name type-display">{service.title}</span>
+          )}
         </a>
       ) : (
-        service.title
+        <span class="scard__name type-display">{service.title}</span>
       )
     }
   </h3>
-
-  <p class="text-ink-2 col-start-2 mt-3 max-w-prose text-base">{service.shortDescription}</p>
+  <p class="scard__text">{service.shortDescription}</p>
 </article>
+
+<style>
+  .scard {
+    --scard-pad: clamp(1.25rem, 1rem + 1vw, 2rem);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: var(--scard-pad);
+    border-radius: var(--radius-panel);
+    background: var(--color-paper-2);
+    color: var(--color-ink);
+    transition:
+      background-color var(--duration-slow) var(--ease-out),
+      color var(--duration-slow) var(--ease-out);
+  }
+  .scard__top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: clamp(1.5rem, 1rem + 2vw, 3.25rem);
+  }
+  :global(.scard__icon) {
+    width: var(--icon-appliance);
+    height: var(--icon-appliance);
+    margin: -0.25rem 0 0 -0.4rem;
+    transition: color var(--duration-slow) var(--ease-out);
+  }
+  .scard__go {
+    --dial-gap: 4px;
+    --dial-depth: 4px;
+    --dial-step: 15deg;
+    --dial-tick: 1.6deg;
+    --dial-color: var(--color-hairline-strong);
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex: none;
+    margin: 0.4rem 0.4rem 0 0;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--color-paper);
+    transition:
+      rotate var(--duration-slower) var(--ease-cinema),
+      background-color var(--duration-slow) var(--ease-out),
+      color var(--duration-slow) var(--ease-out);
+  }
+  .scard__title {
+    margin-top: 0;
+  }
+  .scard__title a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .scard__kind {
+    display: block;
+    color: var(--color-ink-2);
+    font-size: var(--text-base);
+    font-weight: 650;
+    line-height: 1.35;
+    transition: color var(--duration-slow) var(--ease-out);
+  }
+  .scard__name {
+    display: block;
+    padding-top: calc(var(--spacing) * 2);
+    font-size: var(--text-subtitle);
+    line-height: 1.2;
+    overflow-wrap: break-word;
+  }
+  .scard__text {
+    max-width: 30ch;
+    text-wrap: pretty;
+    margin-top: 0.75rem;
+    color: var(--color-ink-2);
+    font-size: var(--text-base);
+    line-height: 1.45;
+    transition: color var(--duration-slow) var(--ease-out);
+  }
+
+  .scard--link:hover,
+  .scard--link:focus-within {
+    background: var(--color-brand-action);
+    color: var(--color-paper-2);
+  }
+  .scard--link:hover :global(.scard__icon),
+  .scard--link:focus-within :global(.scard__icon) {
+    --appliance-accent: var(--color-paper-2);
+  }
+  .scard--link:hover .scard__kind,
+  .scard--link:hover .scard__text,
+  .scard--link:focus-within .scard__kind,
+  .scard--link:focus-within .scard__text {
+    color: var(--color-paper-2);
+  }
+  .scard--link:hover .scard__go,
+  .scard--link:focus-within .scard__go {
+    --dial-color: var(--color-paper-2);
+    background: var(--color-paper-2);
+    color: var(--color-brand-ink);
+    rotate: -45deg;
+  }
+  .scard--link:has(a:focus-visible) {
+    outline: var(--border-emphasis) solid var(--color-stage);
+    outline-offset: 3px;
+  }
+  .scard__title a:focus-visible {
+    outline: none;
+  }
+
+  /* Desde 640 px: cuatro franjas compartidas con la fila (ver ALINEACIÓN). */
+  @media (min-width: 40rem) {
+    @supports (grid-template-rows: subgrid) {
+      .scard {
+        display: grid;
+        grid-row: span 4;
+        grid-template-rows: subgrid;
+        row-gap: 0;
+        min-width: 0;
+      }
+      .scard__top {
+        grid-row: 1;
+      }
+      .scard__title,
+      .scard__title a {
+        display: grid;
+        grid-template-rows: subgrid;
+        row-gap: 0;
+        min-width: 0;
+      }
+      .scard__title {
+        grid-row: 2 / span 2;
+      }
+      .scard__title a {
+        grid-row: 1 / span 2;
+      }
+      .scard__kind {
+        align-self: end;
+        grid-row: 1;
+      }
+      .scard__name {
+        grid-row: 2;
+      }
+      .scard__text {
+        grid-row: 4;
+      }
+      /* Sin rótulo de tipo de trabajo, el titular va en su franja. */
+      .scard__name:only-child {
+        grid-row: 2;
+      }
+    }
+  }
+
+  /* Teléfono: fila compacta — pictograma, texto, mando. */
+  @media (max-width: 39.999rem) {
+    .scard {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      column-gap: 1rem;
+      align-items: center;
+    }
+    .scard__top {
+      grid-row: 1 / span 2;
+      margin: 0;
+    }
+    :global(.scard__icon) {
+      width: 5.25rem;
+      height: 5.25rem;
+      margin: 0 0 0 -0.25rem;
+    }
+    .scard__go {
+      position: absolute;
+      top: 0.9rem;
+      right: 0.9rem;
+      width: 2.25rem;
+      height: 2.25rem;
+      margin: 0;
+    }
+    .scard__title {
+      margin-top: 0;
+    }
+    .scard__kind {
+      padding-right: 2.25rem;
+    }
+    .scard__text {
+      margin-top: 0.4rem;
+      font-size: var(--text-sm);
+    }
+  }
+  @media (max-width: 23.999rem) {
+    .scard {
+      column-gap: calc(var(--spacing) * 3);
+    }
+    :global(.scard__icon) {
+      width: calc(var(--spacing) * 16);
+      height: calc(var(--spacing) * 16);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .scard,
+    .scard__go,
+    .scard__kind,
+    .scard__text,
+    :global(.scard__icon) {
+      transition: none;
+    }
+  }
+</style>

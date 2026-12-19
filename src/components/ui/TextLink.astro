@@ -8,6 +8,7 @@
  * absoluto).
  */
 import VisuallyHidden from './VisuallyHidden.astro';
+import WhatsappIcon from './WhatsappIcon.astro';
 
 interface Props extends Omit<astroHTML.JSX.AnchorHTMLAttributes, 'href' | 'target' | 'rel'> {
   href: string;
@@ -17,6 +18,7 @@ interface Props extends Omit<astroHTML.JSX.AnchorHTMLAttributes, 'href' | 'targe
 const { href, external, class: className, ...rest } = Astro.props as Props;
 
 const isExternal = external ?? /^https?:\/\//.test(href);
+const isWhatsapp = /^https:\/\/wa\.me\//.test(href);
 
 const classes = [
   'text-brand-ink inline-flex items-center gap-1 underline decoration-1 underline-offset-2',
@@ -35,21 +37,30 @@ const classes = [
   rel={isExternal ? 'noopener noreferrer' : undefined}
   {...rest}
 >
+  {
+    isWhatsapp && (
+      <span class="bg-brand-action text-paper-2 mr-1 inline-grid size-7 shrink-0 place-items-center rounded-full">
+        <WhatsappIcon class="size-4" />
+      </span>
+    )
+  }
   <slot />
   {
     isExternal && (
       <>
         <VisuallyHidden>(abre en una pestaña nueva)</VisuallyHidden>
-        <svg
-          class="size-[var(--icon-xs)] shrink-0"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.75"
-          aria-hidden="true"
-        >
-          <path stroke-linecap="round" stroke-linejoin="round" d="M7 17 17 7M7 7h10v10" />
-        </svg>
+        {!isWhatsapp && (
+          <svg
+            class="size-[var(--icon-xs)] shrink-0"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            aria-hidden="true"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 17 17 7M7 7h10v10" />
+          </svg>
+        )}
       </>
     )
   }

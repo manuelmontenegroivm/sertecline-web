@@ -1,0 +1,100 @@
+---
+/**
+ * Runtime de movimiento compartido (Signature V6). El scroll permanece nativo.
+ *
+ * 1. Predecodifica las imágenes diferidas un poco antes de que entren.
+ * 2. Revelados: marca `.is-in` en cada [data-reveal] al entrar en pantalla.
+ *    Lo que ya está visible al cargar se marca ANTES de activar
+ *    html[data-reveal-ready], de modo que nada visible parpadea ni se oculta;
+ *    solo espera su entrada lo que todavía está fuera de pantalla. Sin
+ *    JavaScript o con reduced motion nada se oculta nunca (ver brand.css).
+ * 3. Profundidad: escribe --depth (-1…1) en cada [data-depth] según su
+ *    posición en la pantalla; cada composición decide qué hace con ella.
+ */
+---
+
+<script>
+  import { measure, motionAllowed, onScroll, smoothed } from './scrollFrame';
+
+  const decoder = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const img = entry.target as HTMLImageElement;
+        decoder.unobserve(img);
+        const decode = () => img.decode().catch(() => {});
+        if (img.complete) void decode();
+        else img.addEventListener('load', decode, { once: true });
+      }
+    },
+    { rootMargin: '100% 0px' }
+  );
+  document.querySelectorAll('main img[loading="lazy"]').forEach((img) => decoder.observe(img));
+
+  const reveals = [...document.querySelectorAll<HTMLElement>('[data-reveal]')];
+  if (reveals.length && motionAllowed()) {
+    // Un visor en espera está recortado por completo (clip-path), y el
+    // observador mide la caja RECORTADA: observado directamente, solo se
+    // detectaría su borde superior, y un visor alto al que se llega saltando
+    // (ancla, tecla Fin, scroll rápido) quedaría en blanco. Por eso lo que se
+    // observa es su contenedor, que no está recortado.
+    const watched = new Map<Element, HTMLElement[]>();
+    // V7: toda la geometría se lee ANTES de escribir la primera clase. Leer y
+    // escribir intercalados obligaba al navegador a recalcular estilos y
+    // layout una vez por elemento (una tarea larga al cargar la home).
+    const tops = reveals.map((element) => element.getBoundingClientRect().top);
+    for (const [index, element] of reveals.entries()) {
+      // Visible ahora, o ya dejado atrás (la página cargó desplazada): se
+      // muestra sin esperar y sin parpadeo.
+      if (tops[index] < innerHeight) {
+        element.classList.add('is-in');
+        continue;
+      }
+      const clipped = element.dataset.reveal === 'visor' || element.dataset.reveal === 'title';
+      const target = clipped ? (element.parentElement ?? element) : element;
+      watched.set(target, [...(watched.get(target) ?? []), element]);
+    }
+    document.documentElement.setAttribute('data-reveal-ready', '');
+    const revealer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          // Entró en pantalla, o quedó por encima de ella sin pasar por la
+          // franja de entrada (salto): en ambos casos se muestra.
+          if (!entry.isIntersecting && entry.boundingClientRect.top >= 0) continue;
+          watched.get(entry.target)?.forEach((element) => element.classList.add('is-in'));
+          watched.delete(entry.target);
+          revealer.unobserve(entry.target);
+        }
+      },
+      { rootMargin: '0px 0px -12% 0px' }
+    );
+    watched.forEach((_, target) => revealer.observe(target));
+    // Si la preferencia cambia a reduced motion, todo queda a la vista.
+    matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (event) => {
+      if (event.matches) document.documentElement.removeAttribute('data-reveal-ready');
+    });
+  }
+
+  const layers = [...document.querySelectorAll<HTMLElement>('[data-depth]')].map((element) => ({
+    element,
+    top: 0,
+    height: 0,
+    set: smoothed((value) => element.style.setProperty('--depth', value.toFixed(4)), 0.1),
+  }));
+  let viewport = innerHeight;
+  if (layers.length)
+    onScroll(
+      () => {
+        if (!motionAllowed() || document.hidden) return;
+        for (const item of layers) {
+          const center = item.top + item.height / 2 - (scrollY + viewport / 2);
+          const range = (viewport + item.height) / 2;
+          if (Math.abs(center) <= range + 100) item.set(Math.max(-1, Math.min(1, center / range)));
+        }
+      },
+      () => {
+        viewport = innerHeight;
+        for (const item of layers) Object.assign(item, measure(item.element));
+      }
+    );
+</script>

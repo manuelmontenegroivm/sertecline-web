@@ -18,9 +18,7 @@ export interface Brand {
  * `cases.brand` en src/content.config.ts. Una marca ausente de este archivo no
  * puede referenciarse desde contenido: el build falla.
  *
- * Cada fila declara `id` y `name`, nada más. No hay campo de logo: el proyecto
- * no tiene assets de logo de marca, y una ruta en texto plano hacia `src/` no
- * es un asset válido en Astro. Publicarlos exigiría astro:assets, no un string.
+ * La presentación resuelve los logotipos en src/assets/images/brands por ID.
  *
  * Orden: ASCII ascendente por `id`. Determinista entre máquinas de build (mismo
  * criterio que src/data/areas.ts) y neutral: el orden físico no comunica

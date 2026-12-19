@@ -1,5 +1,4 @@
 export interface FeaturedWorkContent {
-  eyebrow: string;
   heading: string;
   intro: string;
   /** ID (src/content/cases/) del caso seleccionado editorialmente para esta sección. */
@@ -27,19 +26,8 @@ export interface FeaturedWorkContent {
 //    que la sección existe para mostrar— por debajo del pliegue en móvil. El
 //    audit de CP 5.1 ya había señalado que la evidencia real aparecía tarde.
 //
-// La frase se mantiene genérica a propósito (no nombra lavadora ni limpieza):
-// el caso mostrado lo decide `caseId`, así que un copy que describiera este
-// equipo en particular quedaría desmentido al cambiar esa línea.
-//
-// La indicación de uso del comparador viaja aquí y no en un texto suelto junto
-// a la imagen: es la última frase del intro, que en móvil queda inmediatamente
-// encima de la fotografía y en escritorio a su costado. Así el checkpoint 5.3
-// cubre el affordance sin agregar una instrucción decorativa aparte ni un
-// tutorial (ver FeaturedWork.astro).
 export const featuredWorkContent: FeaturedWorkContent = {
-  eyebrow: 'Evidencia real',
-  heading: 'Trabajos reales, resultados verificables',
-  intro:
-    'Este es un trabajo real de Sertecline, fotografiado antes y después de la intervención. Mueve el control sobre la imagen para comparar.',
+  heading: 'Trabajos reales',
+  intro: 'Mueve el control sobre la foto para comparar el antes y el después.',
   caseId: 'limpieza-profunda-lavadora',
 };
